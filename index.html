@@ -41,7 +41,7 @@ header{height:78px;padding:0 5%;display:flex;align-items:center;justify-content:
 .photo{height:290px;background:var(--cream);display:grid;place-items:center;overflow:hidden}
 .photo span{font-size:110px;transition:transform .5s;filter:drop-shadow(0 20px 15px #806c5740)}
 .card:hover .photo span{transform:scale(1.12) rotate(-5deg)}
-.discount-pill{display:inline-block;margin-top:8px;padding:5px 8px;background:#efe4d6;color:#805b36;font-size:11px;letter-spacing:1px}.old-price{text-decoration:line-through;color:#9b948d;margin-right:7px}.stock-note{color:#8b8178;font-size:12px;margin-top:7px}
+.discount-pill{display:inline-block;margin-top:8px;padding:5px 8px;background:#efe4d6;color:#805b36;font-size:11px;letter-spacing:1px}.old-price{text-decoration:line-through;color:#9b948d;margin-right:7px}.stock-note{color:#8b8178;font-size:12px;margin-top:7px}.demo-tag{display:inline-block;padding:5px 9px;border-radius:20px;background:#fff0d8;color:#80511d;font-size:10px;font-weight:700;letter-spacing:1px;margin:6px 5px 6px 0}.demo-notice{margin:10px 0;padding:12px;border:1px dashed #c99b5e;background:#fff9ef;color:#80511d;font-size:12px;line-height:1.6}
 .heart{position:absolute;right:13px;top:13px;background:white;border:0;border-radius:50%;width:39px;height:39px;font-size:21px}
 .card h3{font:normal 19px Georgia,serif;margin:15px 0 7px}
 .price{color:var(--gold);font-size:14px}
@@ -574,6 +574,7 @@ function renderProducts(){
    <button class="heart" onclick="toggleWish(event,'${p.id}')">${wishlist.includes(p.id)?"♥":"♡"}</button>
    <div class="photo" onclick="openProduct('${p.id}')"><span>${photo}</span></div>
    <h3 onclick="openProduct('${p.id}')">${escapeHtml(p.name)}</h3>
+   ${p.is_demo?'<span class="demo-tag">DEMO SAMPLE · NOT REAL STOCK</span>':""}
    <div class="price">${money(p)}</div>
    ${old}${Number(p.discount_percent)>0?'<div class="discount-pill">'+Number(p.discount_percent)+'% OFF</div>':''}
    <div class="stock-note">${Number(p.stock)>0?Number(p.stock)+" in stock":"Out of stock"}</div>
@@ -637,6 +638,7 @@ function openProduct(id){
   </div>
   <div>
    <div class="eyebrow">My Brand Closet · EXCLUSIVE</div>
+   ${activeProduct.is_demo?'<span class="demo-tag">DEMO SAMPLE · NOT FOR REAL SALE</span>':""}
    <h2>${escapeHtml(activeProduct.name)}</h2>
    <div class="detail-price">${money(activeProduct)}</div>
    ${discount>0?`<div class="discount-pill">${discount}% OFF</div>`:""}
@@ -674,6 +676,7 @@ function openDrawer(type){
    <div class="cart-icon">${p.image_url?'<img src="'+escapeHtml(safeImageUrl(p.image_url))+'" alt="" style="width:64px;height:64px;object-fit:cover">':p.icon}</div>
    <div style="flex:1">
     <b>${escapeHtml(p.name)}</b>
+    ${p.is_demo?'<span class="demo-tag">DEMO</span>':""}
     <p>${money(p)} ${p.qty>1?" × "+p.qty:""}</p>
     <button onclick="${type==="cart"?`removeCart('${p.id}')`:`toggleWish(null,'${p.id}');openDrawer('wishlist')`}">${t("remove")}</button>
    </div>
@@ -706,7 +709,7 @@ renderProducts();
 const storeDb=window.supabase.createClient(STORE_CONFIG.supabaseUrl,STORE_CONFIG.supabasePublishableKey);
 async function loadStoreProducts(){
  const result=await storeDb.from("products")
-  .select("id,name,name_ar,description,description_ar,price_jod,price_usd,discount_percent,stock,image_url,category_id,is_active")
+  .select("id,name,name_ar,description,description_ar,price_jod,price_usd,discount_percent,stock,image_url,category_id,is_active,is_demo")
   .eq("is_active",true).order("created_at",{ascending:false});
  if(result.error){document.getElementById("products").textContent="Unable to load products right now. Please try again later.";return;}
  const cats=await storeDb.from("categories").select("id,name,name_ar").eq("is_active",true);
