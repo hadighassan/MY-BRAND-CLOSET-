@@ -21,7 +21,11 @@ where u.id = p.id and p.email is distinct from lower(u.email);
 
 alter table public.products
   add column if not exists stock integer not null default 0,
-  add column if not exists discount_percent numeric(5,2) not null default 0;
+  add column if not exists discount_percent numeric(5,2) not null default 0,
+  add column if not exists name_ar text,
+  add column if not exists description_ar text;
+alter table public.categories
+  add column if not exists name_ar text;
 
 alter table public.products
   drop constraint if exists products_stock_nonnegative_check;
@@ -217,18 +221,18 @@ drop policy if exists "Users view own profile" on public.profiles;
 drop policy if exists profiles_select_own_or_admin on public.profiles;
 drop policy if exists profiles_admin_update on public.profiles;
 drop policy if exists profiles_update_own_customer on public.profiles;
+drop policy if exists profiles_update_own_or_admin on public.profiles;
 
 create policy profiles_select_own_or_admin
 on public.profiles for select to authenticated
 using (id = (select auth.uid()) or (select private.is_store_admin()));
-create policy profiles_update_own_customer
+create policy profiles_update_own_or_admin
 on public.profiles for update to authenticated
-using (id = (select auth.uid()))
-with check (id = (select auth.uid()) and role = 'customer');
-create policy profiles_admin_update
-on public.profiles for update to authenticated
-using ((select private.is_store_admin()))
-with check ((select private.is_store_admin()));
+using (id = (select auth.uid()) or (select private.is_store_admin()))
+with check (
+  (id = (select auth.uid()) and role = 'customer')
+  or (select private.is_store_admin())
+);
 
 drop policy if exists "orders_customer_read_own_or_admin" on public.orders;
 drop policy if exists orders_customer_read_own_or_admin on public.orders;
@@ -268,6 +272,7 @@ create or replace function private.create_store_order_impl(
   p_shipping_address text,
   p_currency text,
   p_payment_method text,
+  p_locale text,
   p_items jsonb
 )
 returns uuid
@@ -311,6 +316,9 @@ begin
   end if;
   if p_payment_method is distinct from 'cash_on_delivery' then
     raise exception 'This payment method is not enabled';
+  end if;
+  if p_locale is null or p_locale not in ('en','ar') then
+    raise exception 'Unsupported language';
   end if;
   if p_items is null or jsonb_typeof(p_items) is distinct from 'array' then
     raise exception 'Invalid order items';
@@ -400,7 +408,9 @@ begin
     insert into public.order_items (
       order_id, product_id, product_name, quantity, unit_price, currency
     ) values (
-      v_order_id, v_product.id, v_product.name,
+      v_order_id, v_product.id,
+      case when p_locale = 'ar' and coalesce(v_product.name_ar,'') <> ''
+        then v_product.name_ar else v_product.name end,
       v_item.quantity, v_unit_price, p_currency
     );
   end loop;
@@ -409,10 +419,12 @@ begin
 end;
 $$;
 
-revoke all on function private.create_store_order_impl(text,text,text,text,text,text,jsonb)
+revoke all on function private.create_store_order_impl(text,text,text,text,text,text,text,jsonb)
   from public, anon, authenticated;
-grant execute on function private.create_store_order_impl(text,text,text,text,text,text,jsonb)
+grant execute on function private.create_store_order_impl(text,text,text,text,text,text,text,jsonb)
   to authenticated;
+drop function if exists private.create_store_order_impl(text,text,text,text,text,text,jsonb);
+drop function if exists public.create_store_order(text,text,text,text,text,text,jsonb);
 
 create or replace function public.create_store_order(
   p_customer_name text,
@@ -421,6 +433,7 @@ create or replace function public.create_store_order(
   p_shipping_address text,
   p_currency text,
   p_payment_method text,
+  p_locale text,
   p_items jsonb
 )
 returns uuid
@@ -430,13 +443,13 @@ set search_path = ''
 as $$
   select private.create_store_order_impl(
     p_customer_name, p_customer_email, p_customer_phone,
-    p_shipping_address, p_currency, p_payment_method, p_items
+    p_shipping_address, p_currency, p_payment_method, p_locale, p_items
   );
 $$;
 
-revoke all on function public.create_store_order(text,text,text,text,text,text,jsonb)
+revoke all on function public.create_store_order(text,text,text,text,text,text,text,jsonb)
   from public, anon;
-grant execute on function public.create_store_order(text,text,text,text,text,text,jsonb)
+grant execute on function public.create_store_order(text,text,text,text,text,text,text,jsonb)
   to authenticated;
 
 -- Product images are public to read, but only administrators can upload/change/delete them.
