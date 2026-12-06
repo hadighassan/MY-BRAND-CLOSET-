@@ -717,7 +717,7 @@ function openDrawer(type){
    </div>
 
    <button class="primary" style="width:100%"
-    onclick="alert('Checkout will be connected to a secure order system in the next stage.')">
+    onclick="sessionStorage.setItem('mbc_cart',JSON.stringify(cart));location.href='./checkout.html'">
     ${t("checkout")}
    </button>
   `;
