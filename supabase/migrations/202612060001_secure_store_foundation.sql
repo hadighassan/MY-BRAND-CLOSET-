@@ -14,6 +14,9 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
+alter table public.profiles add column if not exists full_name text;
+alter table public.profiles add column if not exists phone text;
+alter table public.profiles add column if not exists updated_at timestamptz not null default now();
 alter table public.profiles enable row level security;
 
 create or replace function public.is_store_admin()
@@ -30,7 +33,7 @@ as $$
 $$;
 
 revoke all on function public.is_store_admin() from public;
-grant execute on function public.is_store_admin() to authenticated;
+grant execute on function public.is_store_admin() to anon, authenticated;
 
 create or replace function public.handle_new_user()
 returns trigger
@@ -171,7 +174,7 @@ begin
   if p_payment_method not in ('cash_on_delivery','online') then
     raise exception 'Unsupported payment method';
   end if;
-  if jsonb_typeof(p_items) <> 'array'
+  if p_items is null or jsonb_typeof(p_items) <> 'array'
      or jsonb_array_length(p_items) < 1
      or jsonb_array_length(p_items) > 30 then
     raise exception 'Invalid order items';
@@ -264,6 +267,7 @@ using ((select public.is_store_admin()))
 with check ((select public.is_store_admin()));
 
 grant select on public.products, public.categories to anon, authenticated;
+grant insert, update, delete on public.products, public.categories to authenticated;
 grant select on public.profiles, public.orders, public.order_items to authenticated;
 grant update on public.profiles to authenticated;
 grant update on public.orders to authenticated;
