@@ -576,21 +576,21 @@ function renderProducts(){
 
  document.getElementById("products").innerHTML=list.map(p=>`
   <article class="card">
-   <button class="heart" onclick="toggleWish(event,${p.id})">
+   <button class="heart" onclick="toggleWish(event,'${p.id}')">
     ${wishlist.includes(p.id)?"♥":"♡"}
    </button>
 
-   <div class="photo" onclick="openProduct(${p.id})">
+   <div class="photo" onclick="openProduct('${p.id}')">
     <span>${p.image_url ? `<img src="${escapeHtml(safeImageUrl(p.image_url))}" alt="${escapeHtml(p.name)}" style="width:100%;height:100%;object-fit:cover">` : p.icon}</span>
    </div>
 
-   <h3 onclick="openProduct(${p.id})">${escapeHtml(p.name)}</h3>
+   <h3 onclick="openProduct('${p.id}')">${escapeHtml(p.name)}</h3>
 
    <div class="price">${money(p)}</div>
 
    <div class="card-actions">
-    <button onclick="addCart(${p.id})">${t("add")}</button>
-    <button onclick="openProduct(${p.id})">${t("details")}</button>
+    <button onclick="addCart('${p.id}')">${t("add")}</button>
+    <button onclick="openProduct('${p.id}')">${t("details")}</button>
    </div>
   </article>
  `).join("")||`<p>${t("noProducts")}</p>`;
