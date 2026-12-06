@@ -98,6 +98,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
    <h2>Products</h2>
    <div id="productsList">Loading products...</div>
   </div>
+
+  <div class="panel">
+   <h2>Customer Orders</h2>
+   <div id="ordersList">Loading orders...</div>
+  </div>
  </div>
 </main>
 
@@ -154,6 +159,7 @@ async function checkAdmin(){
  $("dashboard").style.display="block";
  await loadCategories();
  await loadProducts();
+ await loadOrders();
 }
 
 async function logout(){
@@ -245,6 +251,29 @@ async function loadProducts(){
   actions.append(edit,toggle,del);
   row.append(img,info,actions);
   $("productsList").appendChild(row);
+ });
+}
+
+async function loadOrders(){
+ const host=$("ordersList");
+ host.textContent="Loading orders...";
+ const {data,error}=await db.from("orders").select("id,customer_name,customer_email,customer_phone,shipping_address,currency,subtotal,status,payment_method,payment_status,created_at").order("created_at",{ascending:false}).limit(100);
+ if(error){host.textContent="Could not load orders: "+error.message;return;}
+ host.replaceChildren();
+ if(!data?.length){host.textContent="No orders yet.";return;}
+ data.forEach(order=>{
+  const row=document.createElement("div");row.className="product";
+  const info=document.createElement("div");info.className="info";
+  const title=document.createElement("b");title.textContent=order.customer_name+" · "+Number(order.subtotal).toFixed(2)+" "+order.currency;
+  const meta=document.createElement("div");meta.className="small";meta.textContent=new Date(order.created_at).toLocaleString()+" · "+order.customer_email+" · "+order.customer_phone;
+  const address=document.createElement("div");address.className="small";address.textContent=order.shipping_address;
+  const payment=document.createElement("div");payment.className="small";payment.textContent=order.payment_method+" · "+order.payment_status;
+  info.append(title,meta,address,payment);
+  const status=document.createElement("select");
+  ["pending","confirmed","processing","shipped","delivered","cancelled"].forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;option.selected=value===order.status;status.append(option)});
+  status.setAttribute("aria-label","Order status");
+  status.onchange=async()=>{status.disabled=true;const {error}=await db.from("orders").update({status:status.value,updated_at:new Date().toISOString()}).eq("id",order.id);status.disabled=false;if(error){message("Could not update order: "+error.message);status.value=order.status;}else{order.status=status.value;message("Order status updated.");}};
+  row.append(info,status);host.append(row);
  });
 }
 
