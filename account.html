@@ -57,14 +57,14 @@ async function refresh(){
  show("signed");
  $("identity").textContent="Signed in as "+user.email;
  const {data,error:ordersError}=await db.from("orders")
-  .select("id,created_at,status,subtotal,currency,payment_method,payment_status")
+  .select("id,created_at,status,subtotal,currency,payment_method,payment_status,is_demo")
   .order("created_at",{ascending:false});
  if(ordersError){$("orders").textContent="Could not load orders. Please try again.";return;}
  $("orders").replaceChildren();
  if(!data?.length){$("orders").textContent="No orders yet.";return;}
  data.forEach(o=>{
   const row=document.createElement("div");row.className="order";
-  row.textContent=new Date(o.created_at).toLocaleString()+" · "+o.status+" · "+Number(o.subtotal).toFixed(2)+" "+o.currency+" · "+o.payment_method;
+  row.textContent=(o.is_demo?(locale==="ar"?"طلب تجريبي · ":"DEMO TEST ORDER · "):"")+new Date(o.created_at).toLocaleString()+" · "+o.status+" · "+Number(o.subtotal).toFixed(2)+" "+o.currency+" · "+o.payment_method;
   $("orders").append(row);
  });
 }
