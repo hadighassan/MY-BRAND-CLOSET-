@@ -41,14 +41,15 @@ Do not run the older migration filenames from earlier drafts. The migration pres
 - Frontend inline JavaScript parsed successfully for the storefront, admin, account, and checkout pages; no duplicate HTML IDs were found.
 
 ## Demo products for testing
-Four sample products are currently seeded in the connected Supabase project: a brown shoulder bag, grey tote, white mini handbag, and brown crossbody. Each is marked `is_demo=true`, uses a temporary Pexels stock photo, and has a sample JOD/USD price, discount, and stock quantity.
+Four sample products are currently seeded in the connected Supabase project: a brown shoulder bag, light grey tote, white mini handbag, and brown crossbody. Each is marked `is_demo=true`, uses a temporary Pexels stock photo verified against its Pexels source page, and has a sample JOD/USD price, discount, and stock quantity.
 
 Demo products are visibly labeled in the storefront, cart, checkout, customer order history, and admin order list. An order containing any demo product is stored with `orders.is_demo=true`. The admin summary excludes demo orders from real-order and sales totals and reports them separately.
 
-The three demo migrations are applied to the connected Supabase project and committed under `supabase/migrations/`:
+The demo catalog and photo-refresh migrations are applied to the connected Supabase project and committed under `supabase/migrations/`:
 - `20261206210348_add_demo_product_and_order_markers.sql`
 - `20261206210544_seed_demo_handbag_products.sql`
 - `20261206211413_refresh_demo_stock_images.sql`
+- `20261206212721_use_verified_pexels_tote_and_crossbody_photos.sql`
 
 Pexels stock photos are allowed on websites and e-commerce shops under the [Pexels license](https://www.pexels.com/license/), but these sample photos are not photos of actual inventory. Replace them with the real product photos before launch.
 
