@@ -12,7 +12,7 @@ main{max-width:800px;margin:35px auto;padding:0 16px}.card{background:#fff;paddi
 h1{font:32px Georgia,serif;font-weight:400}label{display:block;margin:13px 0 6px}
 input,textarea,select{width:100%;padding:13px;border:1px solid #ddd;border-radius:6px;font:inherit}
 button{padding:14px 20px;background:var(--ink);color:#fff;border:0;border-radius:5px;margin-top:18px;cursor:pointer}
-.muted{color:var(--muted);line-height:1.6}#status{margin-top:14px;white-space:pre-wrap}
+.muted{color:var(--muted);line-height:1.6}#status{margin-top:14px;white-space:pre-wrap}.demo-notice{margin:12px 0;padding:12px;border:1px dashed #c99b5e;background:#fff9ef;color:#80511d;font-size:12px;line-height:1.6}
 .line{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #eee}
 .total{display:flex;justify-content:space-between;font-weight:bold;padding-top:14px}.discount{color:#9b6b3d}
 a{color:var(--gold)}
@@ -38,7 +38,7 @@ const db=window.supabase.createClient(STORE_CONFIG.supabaseUrl,STORE_CONFIG.supa
 const $=id=>document.getElementById(id);
 let cart=[];let products=[];let currentUser=null;let submitting=false;
 const locale=localStorage.getItem("mbc_language")==="ar"?"ar":"en";
-const copy={en:{title:"Secure checkout",intro:"Your final prices, available stock and order total are verified securely before the order is saved.",name:"Full name",phone:"Phone",address:"Delivery address",currency:"Currency",payment:"Payment method",paymentNote:"Online payment is not enabled yet. It will remain unavailable until a payment provider is connected and verified.",submit:"Place order",total:"Order total",empty:"Your basket is empty.",stock:" · stock may be insufficient",back:"← Back to store",loading:"Loading your basket…"},ar:{title:"إتمام الطلب",intro:"يتم التحقق من الأسعار النهائية والمخزون والإجمالي قبل حفظ الطلب بشكل آمن.",name:"الاسم الكامل",phone:"رقم الهاتف",address:"عنوان التوصيل",currency:"العملة",payment:"طريقة الدفع",paymentNote:"الدفع الإلكتروني غير متاح حاليًا، وسيتم تفعيله بعد ربط مزود دفع واختباره.",submit:"تأكيد الطلب",total:"إجمالي الطلب",empty:"سلة التسوق فارغة.",stock:" · قد لا تتوفر الكمية المطلوبة",back:"العودة إلى المتجر →",loading:"جارٍ تحميل السلة…"}};
+const copy={en:{title:"Secure checkout",intro:"Your final prices, available stock and order total are verified securely before the order is saved.",name:"Full name",phone:"Phone",address:"Delivery address",currency:"Currency",payment:"Payment method",paymentNote:"Online payment is not enabled yet. It will remain unavailable until a payment provider is connected and verified.",submit:"Place order",total:"Order total",empty:"Your basket is empty.",stock:" · stock may be insufficient",back:"← Back to store",loading:"Loading your basket…",demoLine:" · DEMO SAMPLE",demoWarning:"This basket contains DEMO samples. Any order placed is a test order only and must not be fulfilled.",demoPlaced:"DEMO TEST ORDER — do not fulfill. Reference: "},ar:{title:"إتمام الطلب",intro:"يتم التحقق من الأسعار النهائية والمخزون والإجمالي قبل حفظ الطلب بشكل آمن.",name:"الاسم الكامل",phone:"رقم الهاتف",address:"عنوان التوصيل",currency:"العملة",payment:"طريقة الدفع",paymentNote:"الدفع الإلكتروني غير متاح حاليًا، وسيتم تفعيله بعد ربط مزود دفع واختباره.",submit:"تأكيد الطلب",total:"إجمالي الطلب",empty:"سلة التسوق فارغة.",stock:" · قد لا تتوفر الكمية المطلوبة",back:"العودة إلى المتجر →",loading:"جارٍ تحميل السلة…",demoLine:" · عينة تجريبية",demoWarning:"تحتوي السلة على عينات تجريبية. أي طلب يتم إرساله هو طلب اختبار فقط ويجب عدم تنفيذه.",demoPlaced:"طلب تجريبي — لا تقم بتجهيزه. رقم الطلب: "}};
 const t=key=>copy[locale][key]||copy.en[key]||key;
 function applyLocale(){document.documentElement.lang=locale;document.documentElement.dir=locale==="ar"?"rtl":"ltr";$("pageTitle").textContent=t("title");$("intro").textContent=t("intro");$("nameLabel").textContent=t("name");$("phoneLabel").textContent=t("phone");$("addressLabel").textContent=t("address");$("currencyLabel").textContent=t("currency");$("paymentLabel").textContent=t("payment");$("paymentNote").textContent=t("paymentNote");$("submit").textContent=t("submit");document.querySelector("main > p a").textContent=t("back");}
 try{cart=JSON.parse(sessionStorage.getItem("mbc_cart")||"[]")}catch{cart=[]}
@@ -52,9 +52,10 @@ function renderSummary(){
  products.forEach(p=>{
   const item=ids.find(x=>x.id===p.id);const qty=item?.qty||0;const lineTotal=priceFor(p)*qty;total+=lineTotal;
   const row=document.createElement("div");row.className="line";
-  const left=document.createElement("span");left.textContent=(locale==="ar"?(p.name_ar||p.name):p.name)+" × "+qty+(p.stock<qty?t("stock"):"");
+  const left=document.createElement("span");left.textContent=(locale==="ar"?(p.name_ar||p.name):p.name)+" × "+qty+(p.stock<qty?t("stock"):"")+(p.is_demo?t("demoLine"):"");
   const right=document.createElement("strong");right.textContent=money(lineTotal);row.append(left,right);host.append(row);
  });
+ if(products.some(p=>p.is_demo)){const warning=document.createElement("div");warning.className="demo-notice";warning.textContent=t("demoWarning");host.append(warning);}
  const totalRow=document.createElement("div");totalRow.className="total";
  const label=document.createElement("span");label.textContent=t("total");
  const value=document.createElement("strong");value.textContent=money(total);
@@ -66,7 +67,7 @@ async function init(){
  currentUser=user;
  if(!ids.length){$("summary").textContent="Your basket is empty.";$("form").hidden=true;return;}
  const {data,error}=await db.from("products")
-  .select("id,name,name_ar,price_jod,price_usd,discount_percent,stock,is_active")
+  .select("id,name,name_ar,price_jod,price_usd,discount_percent,stock,is_active,is_demo")
   .in("id",ids.map(x=>x.id)).eq("is_active",true);
  if(error){$("summary").textContent="Unable to load your basket. Please return to the store.";$("form").hidden=true;return;}
  products=data||[];
@@ -85,6 +86,7 @@ $("form").onsubmit=async e=>{
   const {data:{user},error:authError}=await db.auth.getUser();
   if(authError||!user){location.href="./account.html?next=checkout";return;}
   const items=ids.map(x=>({product_id:x.id,quantity:x.qty}));
+  const hasDemo=products.some(p=>p.is_demo);
   const {data,error}=await db.rpc("create_store_order",{
    p_customer_name:$("name").value.trim(),
    p_customer_email:user.email,
@@ -99,7 +101,7 @@ $("form").onsubmit=async e=>{
   await db.from("profiles").update({full_name:$("name").value.trim(),phone:$("phone").value.trim(),updated_at:new Date().toISOString()}).eq("id",user.id);
   sessionStorage.removeItem("mbc_cart");
   $("form").hidden=true;$("summary").textContent="Your order has been placed.";
-  $("status").textContent="Order received. Reference: "+String(data)+". You can follow its status from your account.";
+  $("status").textContent=hasDemo?t("demoPlaced")+String(data):"Order received. Reference: "+String(data)+". You can follow its status from your account.";
  }catch(_){$("status").textContent="Something went wrong while placing your order. Please check your account orders before trying again.";}
  finally{submitting=false;$("submit").disabled=false;}
 };
