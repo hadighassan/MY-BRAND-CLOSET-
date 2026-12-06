@@ -19,16 +19,16 @@ a{color:var(--gold)}
 </style></head>
 <body><header>MY BRAND CLOSET</header>
 <main><section class="card">
-<h1>Secure checkout</h1>
-<p class="muted">Your final prices, available stock and order total are verified securely before the order is saved.</p>
+<h1 id="pageTitle">Secure checkout</h1>
+<p id="intro" class="muted">Your final prices, available stock and order total are verified securely before the order is saved.</p>
 <div id="summary" class="muted">Loading your basket…</div>
 <form id="form">
-<label for="name">Full name</label><input id="name" required minlength="2" autocomplete="name">
-<label for="phone">Phone</label><input id="phone" required minlength="6" maxlength="30" autocomplete="tel">
-<label for="address">Delivery address</label><textarea id="address" required minlength="8" maxlength="500" rows="3" autocomplete="street-address"></textarea>
-<label for="currency">Currency</label><select id="currency"><option value="JOD">JOD</option><option value="USD">USD</option></select>
-<label for="payment">Payment method</label><select id="payment"><option value="cash_on_delivery">Cash on delivery</option></select>
-<p class="muted">Online payment is not enabled yet. It will remain unavailable until a payment provider is connected and verified.</p>
+<label id="nameLabel" for="name">Full name</label><input id="name" required minlength="2" autocomplete="name">
+<label id="phoneLabel" for="phone">Phone</label><input id="phone" required minlength="6" maxlength="30" autocomplete="tel">
+<label id="addressLabel" for="address">Delivery address</label><textarea id="address" required minlength="8" maxlength="500" rows="3" autocomplete="street-address"></textarea>
+<label id="currencyLabel" for="currency">Currency</label><select id="currency"><option value="JOD">JOD</option><option value="USD">USD</option></select>
+<label id="paymentLabel" for="payment">Payment method</label><select id="payment"><option value="cash_on_delivery">Cash on delivery</option></select>
+<p id="paymentNote" class="muted">Online payment is not enabled yet. It will remain unavailable until a payment provider is connected and verified.</p>
 <button id="submit" type="submit">Place order</button>
 </form>
 <div id="status" role="status" aria-live="polite"></div>
@@ -37,22 +37,26 @@ a{color:var(--gold)}
 const db=window.supabase.createClient(STORE_CONFIG.supabaseUrl,STORE_CONFIG.supabasePublishableKey);
 const $=id=>document.getElementById(id);
 let cart=[];let products=[];let currentUser=null;let submitting=false;
+const locale=localStorage.getItem("mbc_language")==="ar"?"ar":"en";
+const copy={en:{title:"Secure checkout",intro:"Your final prices, available stock and order total are verified securely before the order is saved.",name:"Full name",phone:"Phone",address:"Delivery address",currency:"Currency",payment:"Payment method",paymentNote:"Online payment is not enabled yet. It will remain unavailable until a payment provider is connected and verified.",submit:"Place order",total:"Order total",empty:"Your basket is empty.",stock:" · stock may be insufficient",back:"← Back to store",loading:"Loading your basket…"},ar:{title:"إتمام الطلب",intro:"يتم التحقق من الأسعار النهائية والمخزون والإجمالي قبل حفظ الطلب بشكل آمن.",name:"الاسم الكامل",phone:"رقم الهاتف",address:"عنوان التوصيل",currency:"العملة",payment:"طريقة الدفع",paymentNote:"الدفع الإلكتروني غير متاح حاليًا، وسيتم تفعيله بعد ربط مزود دفع واختباره.",submit:"تأكيد الطلب",total:"إجمالي الطلب",empty:"سلة التسوق فارغة.",stock:" · قد لا تتوفر الكمية المطلوبة",back:"العودة إلى المتجر →",loading:"جارٍ تحميل السلة…"}};
+const t=key=>copy[locale][key]||copy.en[key]||key;
+function applyLocale(){document.documentElement.lang=locale;document.documentElement.dir=locale==="ar"?"rtl":"ltr";$("pageTitle").textContent=t("title");$("intro").textContent=t("intro");$("nameLabel").textContent=t("name");$("phoneLabel").textContent=t("phone");$("addressLabel").textContent=t("address");$("currencyLabel").textContent=t("currency");$("paymentLabel").textContent=t("payment");$("paymentNote").textContent=t("paymentNote");$("submit").textContent=t("submit");document.querySelector("main > p a").textContent=t("back");}
 try{cart=JSON.parse(sessionStorage.getItem("mbc_cart")||"[]")}catch{cart=[]}
 const ids=cart.filter(x=>x&&typeof x.id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x.id)&&Number.isInteger(x.qty)&&x.qty>0&&x.qty<=50);
 const money=n=>$( "currency").value==="USD"?"$"+Number(n).toFixed(2):Number(n).toFixed(2)+" JOD";
 function priceFor(p){const base=$("currency").value==="JOD"?Number(p.price_jod):Number(p.price_usd);return Math.round((base*(1-Number(p.discount_percent||0)/100)+Number.EPSILON)*100)/100;}
 function renderSummary(){
  const host=$("summary");host.replaceChildren();
- if(!products.length){host.textContent="Your basket is empty.";return;}
+ if(!products.length){host.textContent=t("empty");return;}
  let total=0;
  products.forEach(p=>{
   const item=ids.find(x=>x.id===p.id);const qty=item?.qty||0;const lineTotal=priceFor(p)*qty;total+=lineTotal;
   const row=document.createElement("div");row.className="line";
-  const left=document.createElement("span");left.textContent=p.name+" × "+qty+(p.stock<qty?" · stock may be insufficient":"");
+  const left=document.createElement("span");left.textContent=(locale==="ar"?(p.name_ar||p.name):p.name)+" × "+qty+(p.stock<qty?t("stock"):"");
   const right=document.createElement("strong");right.textContent=money(lineTotal);row.append(left,right);host.append(row);
  });
  const totalRow=document.createElement("div");totalRow.className="total";
- const label=document.createElement("span");label.textContent="Order total";
+ const label=document.createElement("span");label.textContent=t("total");
  const value=document.createElement("strong");value.textContent=money(total);
  totalRow.append(label,value);host.append(totalRow);
 }
@@ -62,7 +66,7 @@ async function init(){
  currentUser=user;
  if(!ids.length){$("summary").textContent="Your basket is empty.";$("form").hidden=true;return;}
  const {data,error}=await db.from("products")
-  .select("id,name,price_jod,price_usd,discount_percent,stock,is_active")
+  .select("id,name,name_ar,price_jod,price_usd,discount_percent,stock,is_active")
   .in("id",ids.map(x=>x.id)).eq("is_active",true);
  if(error){$("summary").textContent="Unable to load your basket. Please return to the store.";$("form").hidden=true;return;}
  products=data||[];
@@ -88,6 +92,7 @@ $("form").onsubmit=async e=>{
    p_shipping_address:$("address").value.trim(),
    p_currency:$("currency").value,
    p_payment_method:$("payment").value,
+   p_locale:locale,
    p_items:items
   });
   if(error){$("status").textContent="Order could not be placed: "+error.message;return;}
@@ -98,5 +103,6 @@ $("form").onsubmit=async e=>{
  }catch(_){$("status").textContent="Something went wrong while placing your order. Please check your account orders before trying again.";}
  finally{submitting=false;$("submit").disabled=false;}
 };
+applyLocale();
 init();
 </script></body></html>
