@@ -371,7 +371,7 @@ function t(key){
 function money(value){
  const usd=document.getElementById("currency").value==="USD";
  const amount = value && typeof value === "object"
-  ? Number(usd ? (value.priceUsd ?? value.price ?? 0) : (value.price ?? 0))
+  ? Number(usd ? (value.priceUsd ?? value.price_usd ?? value.price ?? 0) : (value.price ?? value.price_jod ?? 0))
   : Number(value);
  return usd ? "$"+amount.toFixed(2) : amount.toFixed(2)+" JOD";
 }
@@ -756,7 +756,7 @@ async function loadStoreProducts(){
  if(result.error){document.getElementById("products").textContent="Unable to load products right now. Please try again later.";return;}
  const cats=await storeDb.from("categories").select("id,name").eq("is_active",true);
  const names=new Map((cats.data||[]).map(c=>[c.id,c.name]));
- products=(result.data||[]).map(p=>{const n=(names.get(p.category_id)||"Other").toLowerCase();let c=n.includes("shoulder")||n.includes("كتف")?"Shoulder":n.includes("tote")||n.includes("كبيرة")?"Tote":n.includes("cross")||n.includes("كروس")?"Crossbody":n.includes("mini")||n.includes("صغيرة")?"Mini":"All";return {...p,category:c,color:"",icon:"👜",price_jod:Number(p.price_jod),price_usd:Number(p.price_usd)}});
+ products=(result.data||[]).map(p=>{const n=(names.get(p.category_id)||"Other").toLowerCase();let c=n.includes("shoulder")||n.includes("كتف")?"Shoulder":n.includes("tote")||n.includes("كبيرة")?"Tote":n.includes("cross")||n.includes("كروس")?"Crossbody":n.includes("mini")||n.includes("صغيرة")?"Mini":"All";return {...p,category:c,color:"",icon:"👜",price:Number(p.price_jod),priceUsd:Number(p.price_usd),price_jod:Number(p.price_jod),price_usd:Number(p.price_usd)}});
  renderProducts();
 }
 loadStoreProducts();
