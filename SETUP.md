@@ -40,6 +40,18 @@ Do not run the older migration filenames from earlier drafts. The migration pres
 - The admin session passed the private admin predicate and could read both profiles.
 - Frontend inline JavaScript parsed successfully for the storefront, admin, account, and checkout pages; no duplicate HTML IDs were found.
 
+## Demo products for testing
+Four sample products are currently seeded in the connected Supabase project: a brown shoulder bag, grey tote, white mini handbag, and brown crossbody. Each is marked `is_demo=true`, uses a temporary Pexels stock photo, and has a sample JOD/USD price, discount, and stock quantity.
+
+Demo products are visibly labeled in the storefront, cart, checkout, customer order history, and admin order list. An order containing any demo product is stored with `orders.is_demo=true`. The admin summary excludes demo orders from real-order and sales totals and reports them separately.
+
+The three demo migrations are committed under `supabase/migrations/`:
+- `20261206210348_add_demo_product_and_order_markers.sql`
+- `20261206210544_seed_demo_handbag_products.sql`
+- `20261206211413_refresh_demo_stock_images.sql`
+
+Pexels stock photos are allowed on websites and e-commerce shops under the [Pexels license](https://www.pexels.com/license/), but these sample photos are not photos of actual inventory. Replace them with the real product photos before launch.
+
 ## Remaining before production
 - Complete an end-to-end browser test with real customer/admin accounts, including email delivery, confirmation links/OTP, password reset, image upload, cart/checkout, and order status updates.
 - Verify SMTP and the sender domain with Resend.
