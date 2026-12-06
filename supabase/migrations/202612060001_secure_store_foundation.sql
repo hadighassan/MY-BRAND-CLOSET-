@@ -17,6 +17,7 @@ create table if not exists public.profiles (
 alter table public.profiles add column if not exists full_name text;
 alter table public.profiles add column if not exists phone text;
 alter table public.profiles add column if not exists updated_at timestamptz not null default now();
+alter table public.products add column if not exists stock integer not null default 0 check (stock >= 0);
 alter table public.profiles enable row level security;
 
 create or replace function public.is_store_admin()
@@ -192,9 +193,12 @@ begin
     select * into v_product
       from public.products
       where id = v_item.product_id and is_active = true
-      for share;
+      for update;
     if not found then
       raise exception 'A selected product is unavailable';
+    end if;
+    if coalesce(v_product.stock,0) < v_item.quantity then
+      raise exception 'Not enough stock for a selected product';
     end if;
     if p_currency = 'JOD' then
       v_price := v_product.price_jod;
@@ -226,6 +230,7 @@ begin
       where id = v_item.product_id and is_active = true;
     v_price := case when p_currency = 'JOD'
       then v_product.price_jod else v_product.price_usd end;
+    update public.products set stock = stock - v_item.quantity where id = v_product.id;
     insert into public.order_items (
       order_id, product_id, product_name, quantity, unit_price, currency
     ) values (
