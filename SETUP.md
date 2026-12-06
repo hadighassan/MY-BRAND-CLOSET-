@@ -10,10 +10,11 @@
 - Cash on delivery only. Online payment remains intentionally disabled.
 
 ## Supabase migration status
-The migration `20261206203715_secure_store_foundation_bilingual` has already been applied to the connected Supabase project and is recorded in its migration history.
+The migrations `20261206203715_secure_store_foundation_bilingual` and `20261206205508_seed_bilingual_store_categories` have both been applied to the connected Supabase project and are recorded in its migration history.
 
-The matching repository file is:
-`supabase/migrations/20261206203715_secure_store_foundation_bilingual.sql`
+Their matching repository files are:
+- `supabase/migrations/20261206203715_secure_store_foundation_bilingual.sql`
+- `supabase/migrations/20261206205508_seed_bilingual_store_categories.sql`
 
 Do not run the older migration filenames from earlier drafts. The migration preserves existing products, categories, and profiles, adds Arabic catalog fields, orders/order items, stock/discount fields, a private admin predicate, Auth profile triggers, RLS policies, product image storage policy, and the locale-aware order RPC.
 
