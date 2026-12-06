@@ -11,7 +11,7 @@
 <script>
 const db=window.supabase.createClient(STORE_CONFIG.supabaseUrl,STORE_CONFIG.supabasePublishableKey);const $=id=>document.getElementById(id);let cart=[];let products=[];
 try{cart=JSON.parse(sessionStorage.getItem("mbc_cart")||"[]")}catch{}
-const ids=cart.filter(x=>x&&Number.isInteger(x.id)&&Number.isInteger(x.qty)&&x.qty>0);
+const ids=cart.filter(x=>x&&typeof x.id==="string"&&/^[0-9a-f-]{36}$/i.test(x.id)&&Number.isInteger(x.qty)&&x.qty>0&&x.qty<=50);
 async function init(){const {data:{user}}=await db.auth.getUser();if(!user){location.href="./account.html?next=checkout";return;}if(!ids.length){$("summary").textContent="Your basket is empty."; $("form").hidden=true;return;}
 const {data,error}=await db.from("products").select("id,name,price_jod,price_usd,is_active").in("id",ids.map(x=>String(x.id))).eq("is_active",true);
 if(error){$("summary").textContent="Unable to load basket. Please return to the store.";return;}products=data||[];
