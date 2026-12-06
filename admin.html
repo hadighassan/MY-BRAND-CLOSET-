@@ -85,6 +85,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
    <label>Available Stock</label>
    <input id="stock" type="number" min="0" step="1" value="0">
 
+   <label style="display:flex;gap:8px;align-items:center"><input id="isDemo" type="checkbox" style="width:auto;margin:0"> DEMO sample — not a real product for sale</label>
+
    <label>Discount (%)</label>
    <input id="discountPercent" type="number" min="0" max="100" step="0.5" value="0">
 
@@ -259,7 +261,7 @@ async function loadProducts(){
 
   const status=document.createElement("div");
   status.className="small";
-  status.textContent=p.is_active?"Visible in store":"Hidden";
+  status.textContent=(p.is_active?"Visible in store":"Hidden")+(p.is_demo?" · DEMO SAMPLE — DO NOT FULFILL":"");
 
   info.append(title,price,status);
 
@@ -288,7 +290,7 @@ async function loadProducts(){
 async function loadOrders(){
  const host=$("ordersList");
  host.textContent="Loading orders...";
- const {data,error}=await db.from("orders").select("id,customer_name,customer_email,customer_phone,shipping_address,currency,subtotal,status,payment_method,payment_status,created_at").order("created_at",{ascending:false}).limit(100);
+ const {data,error}=await db.from("orders").select("id,customer_name,customer_email,customer_phone,shipping_address,currency,subtotal,status,payment_method,payment_status,is_demo,created_at").order("created_at",{ascending:false}).limit(100);
  if(error){host.textContent="Could not load orders: "+error.message;return;}
  host.replaceChildren();
  if(!data?.length){host.textContent="No orders yet.";return;}
@@ -304,6 +306,7 @@ async function loadOrders(){
   const payment=document.createElement("div");payment.className="small";payment.textContent=order.payment_method+" · "+order.payment_status;
   const itemLine=document.createElement("div");itemLine.className="small";
   itemLine.textContent=(itemsByOrder.get(order.id)||[]).map(i=>i.product_name+" × "+i.quantity+" ("+Number(i.unit_price).toFixed(2)+" "+i.currency+")").join(" · ")||"Items unavailable";
+  if(order.is_demo){const demo=document.createElement("div");demo.className="small";demo.style.color="#80511d";demo.style.fontWeight="700";demo.textContent="DEMO ORDER — DO NOT FULFILL";info.append(demo);}
   info.append(title,meta,address,payment,itemLine);
   const status=document.createElement("select");
   ["pending","confirmed","processing","shipped","delivered","cancelled"].forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;option.selected=value===order.status;status.append(option)});
@@ -339,7 +342,7 @@ async function saveProduct(){
   if(uploadError){message("Image upload failed: "+uploadError.message);return;}
   imageUrl=db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
  }
- const product={name,name_ar:nameAr||null,description,description_ar:descriptionAr||null,price_jod:priceJod,price_usd:priceUsd,image_url:imageUrl||null,category_id:categoryId,stock,discount_percent:discountPercent};
+ const product={name,name_ar:nameAr||null,description,description_ar:descriptionAr||null,price_jod:priceJod,price_usd:priceUsd,image_url:imageUrl||null,category_id:categoryId,stock,discount_percent:discountPercent,is_demo:$("isDemo").checked};
  const result=id?await db.from("products").update(product).eq("id",id):await db.from("products").insert(product);
  if(result.error){message(result.error.message);return;}
  message("Product saved successfully.");resetForm();await loadProducts();
@@ -356,6 +359,7 @@ function editProduct(p){
  $("imageUrl").value=p.image_url||"";
  $("stock").value=p.stock ?? 0;
  $("discountPercent").value=p.discount_percent ?? 0;
+ $("isDemo").checked=!!p.is_demo;
  $("imageFile").value="";
  $("category").value=p.category_id||"";
  $("formTitle").textContent="Edit Product";
@@ -373,6 +377,7 @@ function resetForm(){
  $("imageUrl").value="";
  $("stock").value="0";
  $("discountPercent").value="0";
+ $("isDemo").checked=false;
  $("imageFile").value="";
  $("category").value="";
  $("formTitle").textContent="Add New Product";
