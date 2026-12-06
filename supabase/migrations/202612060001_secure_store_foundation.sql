@@ -423,8 +423,8 @@ revoke all on function private.create_store_order_impl(text,text,text,text,text,
   from public, anon, authenticated;
 grant execute on function private.create_store_order_impl(text,text,text,text,text,text,text,jsonb)
   to authenticated;
-drop function if exists private.create_store_order_impl(text,text,text,text,text,text,jsonb);
 drop function if exists public.create_store_order(text,text,text,text,text,text,jsonb);
+drop function if exists private.create_store_order_impl(text,text,text,text,text,text,jsonb);
 
 create or replace function public.create_store_order(
   p_customer_name text,
