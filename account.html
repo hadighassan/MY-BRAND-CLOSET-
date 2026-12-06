@@ -74,7 +74,7 @@ $("signup").onclick=async()=>{
  if(!email||password.length<8){status("Enter a valid email and a password of at least 8 characters.");return;}
  if($("fullName").value.trim().length<2){status("Please enter your full name.");return;}
  pendingEmail=email;status("Creating account…");
- const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:$("fullName").value.trim()},emailRedirectTo:location.origin+location.pathname}});
+ const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:$("fullName").value.trim()},emailRedirectTo:location.origin+location.pathname+(nextPage==="checkout"?"?next=checkout":"")}});
  if(error){status(error.message);return;}
  if(data.session){status("Account created and signed in.");await refresh();return;}
  show("verify");
