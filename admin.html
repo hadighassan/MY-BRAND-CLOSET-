@@ -62,11 +62,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
    <h2 id="formTitle">Add New Product</h2>
    <input type="hidden" id="productId">
 
-   <label>Product Name</label>
-   <input id="name" placeholder="Product name">
-
-   <label>Description</label>
+   <label>Product Name (English)</label>
+   <input id="name" placeholder="Product name" required>
+   <label>Product Name (Arabic)</label>
+   <input id="nameAr" placeholder="اسم المنتج" dir="rtl">
+   <label>Description (English)</label>
    <textarea id="description" rows="3" placeholder="Product description"></textarea>
+   <label>Description (Arabic)</label>
+   <textarea id="descriptionAr" rows="3" placeholder="وصف المنتج" dir="rtl"></textarea>
 
    <div class="grid">
     <div>
@@ -102,7 +105,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
   <div class="panel">
    <h2>Categories</h2>
-   <div class="grid"><div><label>New category name</label><input id="categoryName" maxlength="60" placeholder="e.g. Shoulder Bags"></div><div style="align-self:end"><button class="secondary" onclick="addCategory()">Add Category</button></div></div>
+   <div class="grid">
+    <div><label>Category Name (English)</label><input id="categoryName" maxlength="60" placeholder="e.g. Shoulder Bags"></div>
+    <div><label>Category Name (Arabic)</label><input id="categoryNameAr" maxlength="60" placeholder="مثلاً: حقائب كتف" dir="rtl"></div>
+   </div>
+   <button class="secondary" onclick="addCategory()">Add Category</button>
    <div id="categoriesList">Loading categories...</div>
   </div>
 
@@ -187,14 +194,14 @@ async function logout(){
 }
 
 async function loadCategories(){
- const {data,error}=await db.from("categories").select("id,name,is_active").order("name");
+ const {data,error}=await db.from("categories").select("id,name,name_ar,is_active").order("name");
  if(error){message(error.message);return;}
  $("category").replaceChildren(new Option("No category",""));
  const list=$("categoriesList");list.replaceChildren();
  (data||[]).forEach(c=>{
-  if(c.is_active)$("category").add(new Option(c.name,c.id));
+  if(c.is_active)$("category").add(new Option(c.name+(c.name_ar?" / "+c.name_ar:""),c.id));
   const row=document.createElement("div");row.className="product";
-  const title=document.createElement("span");title.textContent=c.name+(c.is_active?" · Active":" · Hidden");
+  const title=document.createElement("span");title.textContent=c.name+(c.name_ar?" / "+c.name_ar:"")+(c.is_active?" · Active":" · Hidden");
   const toggle=document.createElement("button");toggle.className="secondary";toggle.textContent=c.is_active?"Hide":"Show";
   toggle.onclick=async()=>{toggle.disabled=true;const {error}=await db.from("categories").update({is_active:!c.is_active}).eq("id",c.id);toggle.disabled=false;if(error){message(error.message);return;}await loadCategories();};
   row.append(title,toggle);list.append(row);
@@ -203,10 +210,12 @@ async function loadCategories(){
 }
 async function addCategory(){
  const name=$("categoryName").value.trim();
- if(name.length<2){message("Enter a category name with at least two characters.");return;}
- const {error}=await db.from("categories").insert({name,is_active:true});
+ const nameAr=$("categoryNameAr").value.trim();
+ if(name.length<2){message("Enter an English category name with at least two characters.");return;}
+ const {error}=await db.from("categories").insert({name,name_ar:nameAr||null,is_active:true});
  if(error){message(error.message);return;}
- $("categoryName").value="";message("Category added.");await loadCategories();
+ $("categoryName").value="";$("categoryNameAr").value="";
+ message("Category added.");await loadCategories();
 }
 
 async function loadProducts(){
@@ -242,7 +251,7 @@ async function loadProducts(){
   info.className="info";
 
   const title=document.createElement("b");
-  title.textContent=p.name;
+  title.textContent=p.name+(p.name_ar?" / "+p.name_ar:"");
 
   const price=document.createElement("div");
   price.className="small";
@@ -308,6 +317,8 @@ async function saveProduct(){
  const id=$("productId").value;
  const name=$("name").value.trim();
  const description=$("description").value.trim();
+ const nameAr=$("nameAr").value.trim();
+ const descriptionAr=$("descriptionAr").value.trim();
  const priceJod=Number($("priceJod").value);
  const priceUsd=Number($("priceUsd").value);
  let imageUrl=$("imageUrl").value.trim();
@@ -328,7 +339,7 @@ async function saveProduct(){
   if(uploadError){message("Image upload failed: "+uploadError.message);return;}
   imageUrl=db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
  }
- const product={name,description,price_jod:priceJod,price_usd:priceUsd,image_url:imageUrl||null,category_id:categoryId,stock,discount_percent:discountPercent};
+ const product={name,name_ar:nameAr||null,description,description_ar:descriptionAr||null,price_jod:priceJod,price_usd:priceUsd,image_url:imageUrl||null,category_id:categoryId,stock,discount_percent:discountPercent};
  const result=id?await db.from("products").update(product).eq("id",id):await db.from("products").insert(product);
  if(result.error){message(result.error.message);return;}
  message("Product saved successfully.");resetForm();await loadProducts();
@@ -337,7 +348,9 @@ async function saveProduct(){
 function editProduct(p){
  $("productId").value=p.id;
  $("name").value=p.name;
+ $("nameAr").value=p.name_ar||"";
  $("description").value=p.description||"";
+ $("descriptionAr").value=p.description_ar||"";
  $("priceJod").value=p.price_jod;
  $("priceUsd").value=p.price_usd;
  $("imageUrl").value=p.image_url||"";
@@ -352,7 +365,9 @@ function editProduct(p){
 function resetForm(){
  $("productId").value="";
  $("name").value="";
+ $("nameAr").value="";
  $("description").value="";
+ $("descriptionAr").value="";
  $("priceJod").value="";
  $("priceUsd").value="";
  $("imageUrl").value="";
