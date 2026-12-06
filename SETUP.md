@@ -1,36 +1,51 @@
 # My Brand Closet — setup and release checklist
 
 ## What this review branch includes
-- Existing storefront loads active products and categories from Supabase.
-- Customer account page supports signup, sign-in, password reset, and order history.
-- Checkout requires a signed-in customer and submits orders through a database RPC.
-- Admin page supports product management and stock quantities.
-- Database migrations add profile/order tables and RLS policies, then harden the order RPC.
-- Online payment is intentionally disabled; checkout currently supports cash on delivery only.
+- Storefront reads active products and categories from Supabase and supports Arabic/English product names and descriptions.
+- JOD/USD pricing, percentage discounts, stock availability, cart, and wishlist.
+- Customer signup, email confirmation (confirmation link or six-digit code, depending on the Supabase email template), sign-in, password recovery, and order history.
+- Checkout requires a confirmed signed-in account and sends product IDs, quantities, selected currency, and locale to a server-side RPC.
+- The database calculates discounted prices, validates stock and customer details, writes order snapshots (including the chosen Arabic or English product name), and decrements stock within the order transaction.
+- Admin dashboard supports products, Arabic/English product details, categories, discounts, image upload, stock, customers, order details/status, and a basic sales summary.
+- Cash on delivery only. Online payment remains intentionally disabled.
 
-## Apply Supabase migrations in this exact order
-1. Open the correct Supabase project → SQL Editor.
-2. Run `supabase/migrations/202612060001_secure_store_foundation.sql`.
-3. Run `supabase/migrations/202612060002_catalog_policy_grants.sql`.
-4. Run `supabase/migrations/202612060003_harden_create_store_order.sql`.
-5. Confirm each query completes successfully. Do this in a test project first if possible.
+## Supabase migration status
+The migration `20261206203715_secure_store_foundation_bilingual` has already been applied to the connected Supabase project and is recorded in its migration history.
 
-These migrations preserve the existing `products`, `categories`, and `profiles` tables and add `products.stock` if it is missing. New signups are assigned the `customer` role by a database trigger; admin role must only be assigned manually by a trusted project owner.
+The matching repository file is:
+`supabase/migrations/20261206203715_secure_store_foundation_bilingual.sql`
 
-## Supabase Auth settings
-- Enable email confirmations in Authentication → Providers → Email.
-- Set the Site URL to the final GitHub Pages URL and add that URL plus localhost test URLs to Authentication → URL Configuration → Redirect URLs.
-- The account page uses Supabase's confirmation-link flow, not a custom numeric OTP form.
-- SMTP must be tested with a real signup. Resend's `onboarding@resend.dev` sender is for testing; verify your own sending domain before production.
-- Never put the Supabase secret/service-role key in browser files. The public publishable key in `store-config.js` is intended for browser use only when RLS is correctly configured.
+Do not run the older migration filenames from earlier drafts. The migration preserves existing products, categories, and profiles, adds Arabic catalog fields, orders/order items, stock/discount fields, a private admin predicate, Auth profile triggers, RLS policies, product image storage policy, and the locale-aware order RPC.
 
-## Before accepting real orders
-- Add real products and active categories in the admin panel. Set stock above zero for purchasable items.
-- Category names should contain Shoulder, Tote, Crossbody, or Mini (or the corresponding Arabic terms) to map to the current storefront filters.
-- Test signup, email confirmation, login, password reset, logout, order history, cash-on-delivery checkout, stock decrement, and admin-only product/order actions using separate customer and admin accounts.
-- Verify customers cannot read other customers' orders, change their role, write order totals, or alter stock.
-- Review any pre-existing RLS policies in Supabase. PostgreSQL permissive policies are OR-combined; a separate permissive policy can unintentionally broaden access.
-- Configure backups, monitoring, and HTTPS. Do not enable online payment until a provider and server-side payment verification/webhooks are implemented.
+## Supabase Auth and email
+- Confirm that email confirmations are enabled in Authentication → Providers → Email.
+- Set the Site URL to the final GitHub Pages URL and add the required URLs under Authentication → URL Configuration → Redirect URLs.
+- Test a complete signup, confirmation, sign-in, password reset, and recovery flow using a real customer email address.
+- SMTP still needs a real delivery test. The Resend `onboarding@resend.dev` sender is intended for testing; verify your own sending domain before production.
+- Supabase's leaked-password protection is currently disabled. Enable it in Auth password security settings before launch.
+- Never put a Supabase secret/service-role key in browser files. Only the project's publishable key belongs in `store-config.js`, and only with RLS correctly configured.
+
+## Data setup before accepting orders
+- Add active categories and products from the admin page. Set stock above zero for items you intend to sell.
+- Provide English and Arabic product names/descriptions and category names. The storefront falls back to English when an Arabic field is blank.
+- Category names containing Shoulder, Tote, Crossbody, or Mini (or their corresponding Arabic terms) map to the current storefront filters.
+- The current product and category tables in the connected project were empty at the time of verification.
+
+## Verification completed
+- The migration was applied successfully and appears in Supabase migration history.
+- A transaction-wrapped SQL integration test placed an Arabic-language test order at the discounted database price and decremented stock; the test transaction was rolled back, so no test order/product/stock change was retained.
+- Anonymous access was checked: only active products were visible; anonymous users could not read orders, execute the order RPC, or use the private schema.
+- A customer session could see only its own profile and could not promote its role to admin.
+- The admin session passed the private admin predicate and could read both profiles.
+- Frontend inline JavaScript parsed successfully for the storefront, admin, account, and checkout pages; no duplicate HTML IDs were found.
+
+## Remaining before production
+- Complete an end-to-end browser test with real customer/admin accounts, including email delivery, confirmation links/OTP, password reset, image upload, cart/checkout, and order status updates.
+- Verify SMTP and the sender domain with Resend.
+- Enable leaked-password protection in Supabase Auth.
+- Add the real catalog and review product/category content and imagery.
+- Online card payments, payment-provider verification/webhooks, and transactional order emails are not implemented.
+- Review backups, monitoring, and final GitHub Pages deployment settings.
 
 ## Release status
-This branch is for review and testing, not a production-ready release. The code has not been run against the live Supabase project in this environment, and no zero-defect guarantee is possible. Do not merge or announce production readiness until migrations and end-to-end checks pass.
+This is still a draft review branch. It is 49 commits ahead of `main`; it has not been merged or deployed. The Supabase database migration is applied, but the site has not been released and the browser/SMTP end-to-end checks remain outstanding.
