@@ -48,4 +48,4 @@ Do not run the older migration filenames from earlier drafts. The migration pres
 - Review backups, monitoring, and final GitHub Pages deployment settings.
 
 ## Release status
-This is still a draft review branch. It is 50 commits ahead of `main`; it has not been merged or deployed. The Supabase database migration is applied, but the site has not been released and the browser/SMTP end-to-end checks remain outstanding.
+This is still a draft review branch. It is a separate review branch and has not been merged or deployed. The Supabase database migration is applied, but the site has not been released and the browser/SMTP end-to-end checks remain outstanding.
