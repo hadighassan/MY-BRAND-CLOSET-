@@ -41,6 +41,7 @@ header{height:78px;padding:0 5%;display:flex;align-items:center;justify-content:
 .photo{height:290px;background:var(--cream);display:grid;place-items:center;overflow:hidden}
 .photo span{font-size:110px;transition:transform .5s;filter:drop-shadow(0 20px 15px #806c5740)}
 .card:hover .photo span{transform:scale(1.12) rotate(-5deg)}
+.discount-pill{display:inline-block;margin-top:8px;padding:5px 8px;background:#efe4d6;color:#805b36;font-size:11px;letter-spacing:1px}.old-price{text-decoration:line-through;color:#9b948d;margin-right:7px}.stock-note{color:#8b8178;font-size:12px;margin-top:7px}
 .heart{position:absolute;right:13px;top:13px;background:white;border:0;border-radius:50%;width:39px;height:39px;font-size:21px}
 .card h3{font:normal 19px Georgia,serif;margin:15px 0 7px}
 .price{color:var(--gold);font-size:14px}
@@ -562,42 +563,30 @@ function renderProducts(){
  const usd=document.getElementById("currency").value==="USD";
  products.forEach(p=>p.price=Number(usd?p.price_usd:p.price_jod)||0);
  const query=document.getElementById("search").value;
-
- let list=products.filter(p=>
-  (category==="All"||p.category===category) &&
-  matchesSearch(p,query)
- );
-
+ let list=products.filter(p=>(category==="All"||p.category===category)&&matchesSearch(p,query));
  const sort=document.getElementById("sort").value;
-
- if(sort==="low") list.sort((a,b)=>a.price-b.price);
- if(sort==="high") list.sort((a,b)=>b.price-a.price);
- if(sort==="name") list.sort((a,b)=>a.name.localeCompare(b.name));
-
- document.getElementById("products").innerHTML=list.map(p=>`
+ if(sort==="low")list.sort((a,b)=>a.price-b.price);
+ if(sort==="high")list.sort((a,b)=>b.price-a.price);
+ if(sort==="name")list.sort((a,b)=>a.name.localeCompare(b.name));
+ document.getElementById("products").innerHTML=list.map(p=>{
+  const img=safeImageUrl(p.image_url);
+  const photo=img?'<img src="'+escapeHtml(img)+'" alt="'+escapeHtml(p.name)+'" style="width:100%;height:100%;object-fit:cover">':p.icon;
+  const old=Number(p.discount_percent)>0?'<div class="old-price">'+money({price:p.base_price_jod,priceUsd:p.base_price_usd})+'</div>':'';
+  return `
   <article class="card">
-   <button class="heart" onclick="toggleWish(event,'${p.id}')">
-    ${wishlist.includes(p.id)?"♥":"♡"}
-   </button>
-
-   <div class="photo" onclick="openProduct('${p.id}')">
-    <span>${p.image_url ? `<img src="${escapeHtml(safeImageUrl(p.image_url))}" alt="${escapeHtml(p.name)}" style="width:100%;height:100%;object-fit:cover">` : p.icon}</span>
-   </div>
-
+   <button class="heart" onclick="toggleWish(event,'${p.id}')">${wishlist.includes(p.id)?"♥":"♡"}</button>
+   <div class="photo" onclick="openProduct('${p.id}')"><span>${photo}</span></div>
    <h3 onclick="openProduct('${p.id}')">${escapeHtml(p.name)}</h3>
-
    <div class="price">${money(p)}</div>
-
+   ${old}${Number(p.discount_percent)>0?'<div class="discount-pill">'+Number(p.discount_percent)+'% OFF</div>':''}
+   <div class="stock-note">${Number(p.stock)>0?Number(p.stock)+" in stock":"Out of stock"}</div>
    <div class="card-actions">
-    <button onclick="addCart('${p.id}')">${t("add")}</button>
+    <button ${Number(p.stock)>0?"":"disabled"} onclick="addCart('${p.id}')">${t("add")}</button>
     <button onclick="openProduct('${p.id}')">${t("details")}</button>
    </div>
-  </article>
- `).join("")||`<p>${t("noProducts")}</p>`;
-
- document.getElementById("cartCount").textContent=
-  cart.reduce((s,x)=>s+x.qty,0);
-
+  </article>`;
+ }).join("")||`<p>${t("noProducts")}</p>`;
+ document.getElementById("cartCount").textContent=cart.reduce((sum,x)=>sum+x.qty,0);
  document.getElementById("wishCount").textContent=wishlist.length;
 }
 
@@ -613,72 +602,61 @@ function filterCategory(value,button){
 }
 
 function toggleWish(e,id){
- if(e) e.stopPropagation();
-
- wishlist=wishlist.includes(id)
-  ?wishlist.filter(x=>x!==id)
-  :[...wishlist,id];
-
+ if(e)e.stopPropagation();
+ if(!products.some(p=>p.id===id))return;
+ wishlist=wishlist.includes(id)?wishlist.filter(x=>x!==id):[...wishlist,id];
+ localStorage.setItem("mbc_wishlist",JSON.stringify(wishlist));
  renderProducts();
+ if(currentDrawer==="wishlist")openDrawer("wishlist");
 }
 
 function addCart(id){
+ const product=products.find(p=>p.id===id);
+ if(!product){alert("This product is no longer available.");return;}
+ const maxStock=Math.max(0,Number(product.stock)||0);
  const found=cart.find(x=>x.id===id);
-
+ if(maxStock<1 || (found?found.qty:0)>=maxStock){alert("This item is currently out of stock or the available quantity is in your bag.");return;}
  if(found) found.qty++;
  else cart.push({id,qty:1});
  sessionStorage.setItem("mbc_cart",JSON.stringify(cart));
  renderProducts();
+ if(currentDrawer==="cart")openDrawer("cart");
 }
 
 function openProduct(id){
  activeProduct=products.find(p=>p.id===id);
-
+ if(!activeProduct)return;
+ const photo=safeImageUrl(activeProduct.image_url);
+ const image=photo
+  ?'<img src="'+escapeHtml(photo)+'" alt="'+escapeHtml(activeProduct.name)+'" style="width:100%;height:100%;object-fit:contain;background:#f4efe8">'
+  :'<div style="font-size:160px;display:grid;place-items:center;height:100%;background:#f4efe8">👜</div>';
+ const discount=Number(activeProduct.discount_percent)||0;
+ const oldPrice=discount>0
+  ?'<div class="old-price">'+money({price:activeProduct.base_price_jod,priceUsd:activeProduct.base_price_usd})+'</div>'
+  :'';
  document.getElementById("detailContent").innerHTML=`
   <div>
-   <div class="viewer" id="viewer" style="height:420px;background:#f4efe8">
-    <model-viewer
-     src="https://raw.githubusercontent.com/hadighassan/handbag-assets/main/handbag.glb"
-     camera-controls
-     auto-rotate
-     rotation-per-second="20deg"
-     shadow-intensity="1"
-     exposure="1"
-     environment-image="neutral"
-     interaction-prompt="auto"
-     loading="eager"
-     style="width:100%;height:100%;background:#f4efe8">
-    </model-viewer>
-   </div>
-
-   <div class="hint">${extra("rotateHint")}</div>
+   <div class="viewer" style="height:420px;background:#f4efe8;overflow:hidden">${image}</div>
   </div>
-
   <div>
    <div class="eyebrow">My Brand Closet · EXCLUSIVE</div>
-
    <h2>${escapeHtml(activeProduct.name)}</h2>
-
    <div class="detail-price">${money(activeProduct)}</div>
-
-   <p>${t("description")}</p>
-
-   <p><b>${t("color")}:</b> ${escapeHtml(activeProduct.color)}</p>
-
+   ${discount>0?`<div class="discount-pill">${discount}% OFF</div>`:""}
+   ${oldPrice}
+   <p>${escapeHtml(activeProduct.description || t("description"))}</p>
+   ${activeProduct.color?`<p><b>${t("color")}:</b> ${escapeHtml(activeProduct.color)}</p>`:""}
    <p><b>${t("category")}:</b> ${escapeHtml(categoryLabel(activeProduct.category))}</p>
-
-   <button class="primary" onclick="addCart('${activeProduct.id}');closeModal()">
+   <p class="stock-note">${Number(activeProduct.stock)>0?Number(activeProduct.stock)+" in stock":"Currently out of stock"}</p>
+   <button class="primary" ${Number(activeProduct.stock)>0?"":"disabled"} onclick="addCart('${activeProduct.id}');closeModal()">
     ${t("add")}
    </button>
-
-   <button class="primary"
-    style="background:white;color:#302820;border:1px solid;margin-top:10px"
-    onclick="toggleWish(null,'${activeProduct.id}');openProduct(${activeProduct.id})">
+   <button class="primary" style="background:white;color:#302820;border:1px solid;margin-top:10px"
+    onclick="toggleWish(null,'${activeProduct.id}');openProduct('${activeProduct.id}')">
     ♡ ${extra("addWish")}
    </button>
   </div>
  `;
-
  document.getElementById("modal").classList.add("show");
 }
 
@@ -688,51 +666,29 @@ function closeModal(){
 
 function openDrawer(type){
  currentDrawer=type;
-
  const drawer=document.getElementById("drawer");
  drawer.classList.add("open");
-
- document.getElementById("drawerTitle").textContent=
-  type==="cart"?t("bag"):t("wish");
-
+ document.getElementById("drawerTitle").textContent=type==="cart"?t("bag"):t("wish");
  const items=type==="cart"
-  ?cart.map(x=>({...products.find(p=>p.id===x.id),qty:x.qty}))
-  :wishlist.map(id=>({...products.find(p=>p.id===id),qty:1}));
-
+  ?cart.map(x=>{const p=products.find(p=>p.id===x.id);return p?{...p,qty:x.qty}:null;}).filter(Boolean)
+  :wishlist.map(id=>{const p=products.find(p=>p.id===id);return p?{...p,qty:1}:null;}).filter(Boolean);
  let html=items.length?items.map(p=>`
   <div class="cart-row">
-   <div class="cart-icon">${p.icon}</div>
-
+   <div class="cart-icon">${p.image_url?'<img src="'+escapeHtml(safeImageUrl(p.image_url))+'" alt="" style="width:64px;height:64px;object-fit:cover">':p.icon}</div>
    <div style="flex:1">
-    <b>${p.name}</b>
-
+    <b>${escapeHtml(p.name)}</b>
     <p>${money(p)} ${p.qty>1?" × "+p.qty:""}</p>
-
-    <button onclick="${
-     type==="cart"
-      ?`removeCart('${p.id}')`
-      :`toggleWish(null,'${p.id}');openDrawer('wishlist')`
-    }">${t("remove")}</button>
+    <button onclick="${type==="cart"?`removeCart('${p.id}')`:`toggleWish(null,'${p.id}');openDrawer('wishlist')`}">${t("remove")}</button>
    </div>
   </div>
  `).join(""):`<div class="empty">${t("empty")}</div>`;
-
  if(type==="cart"&&items.length){
-  let total={price:items.reduce((s,p)=>s+p.price*p.qty,0),priceUsd:items.reduce((s,p)=>s+Number(p.priceUsd??p.price)*p.qty,0)};
-
+  const total={price:items.reduce((sum,p)=>sum+p.price*p.qty,0),priceUsd:items.reduce((sum,p)=>sum+Number(p.priceUsd??p.price)*p.qty,0)};
   html+=`
-   <div class="total">
-    <span>${t("total")}</span>
-    <b>${money(total)}</b>
-   </div>
-
-   <button class="primary" style="width:100%"
-    onclick="sessionStorage.setItem('mbc_cart',JSON.stringify(cart));location.href='./checkout.html'">
-    ${t("checkout")}
-   </button>
+   <div class="total"><span>${t("total")}</span><b>${money(total)}</b></div>
+   <button class="primary" style="width:100%" onclick="sessionStorage.setItem('mbc_cart',JSON.stringify(cart));location.href='./checkout.html'">${t("checkout")}</button>
   `;
  }
-
  document.getElementById("drawerContent").innerHTML=html;
 }
 
@@ -752,13 +708,32 @@ renderProducts();
 
 const storeDb=window.supabase.createClient(STORE_CONFIG.supabaseUrl,STORE_CONFIG.supabasePublishableKey);
 async function loadStoreProducts(){
- const result=await storeDb.from("products").select("id,name,description,price_jod,price_usd,image_url,category_id,is_active").eq("is_active",true).order("created_at",{ascending:false});
+ const result=await storeDb.from("products")
+  .select("id,name,description,price_jod,price_usd,discount_percent,stock,image_url,category_id,is_active")
+  .eq("is_active",true).order("created_at",{ascending:false});
  if(result.error){document.getElementById("products").textContent="Unable to load products right now. Please try again later.";return;}
  const cats=await storeDb.from("categories").select("id,name").eq("is_active",true);
  const names=new Map((cats.data||[]).map(c=>[c.id,c.name]));
- products=(result.data||[]).map(p=>{const n=(names.get(p.category_id)||"Other").toLowerCase();let c=n.includes("shoulder")||n.includes("كتف")?"Shoulder":n.includes("tote")||n.includes("كبيرة")?"Tote":n.includes("cross")||n.includes("كروس")?"Crossbody":n.includes("mini")||n.includes("صغيرة")?"Mini":"All";return {...p,category:c,color:"",icon:"👜",price:Number(p.price_jod),priceUsd:Number(p.price_usd),price_jod:Number(p.price_jod),price_usd:Number(p.price_usd)}});
+ products=(result.data||[]).map(p=>{
+  const n=(names.get(p.category_id)||"Other").toLowerCase();
+  const c=n.includes("shoulder")||n.includes("كتف")?"Shoulder":
+   n.includes("tote")||n.includes("كبيرة")?"Tote":
+   n.includes("cross")||n.includes("كروس")?"Crossbody":
+   n.includes("mini")||n.includes("صغيرة")?"Mini":"All";
+  const discount=Math.max(0,Math.min(100,Number(p.discount_percent)||0));
+  const baseJod=Number(p.price_jod)||0,baseUsd=Number(p.price_usd)||0;
+  return {...p,category:c,color:"",icon:"👜",discount_percent:discount,
+   base_price_jod:baseJod,base_price_usd:baseUsd,
+   price_jod:Math.round((baseJod*(1-discount/100)+Number.EPSILON)*100)/100,
+   price_usd:Math.round((baseUsd*(1-discount/100)+Number.EPSILON)*100)/100,
+   price:Math.round((baseJod*(1-discount/100)+Number.EPSILON)*100)/100,
+   priceUsd:Math.round((baseUsd*(1-discount/100)+Number.EPSILON)*100)/100};
+ });
+ const savedWish=JSON.parse(localStorage.getItem("mbc_wishlist")||"[]");
+ if(Array.isArray(savedWish))wishlist=savedWish.filter(id=>products.some(p=>p.id===id));
  renderProducts();
 }
+
 loadStoreProducts();
 
 </script>
