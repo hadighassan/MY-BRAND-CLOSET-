@@ -4,7 +4,7 @@
 <style>
 :root{--ink:#302820;--cream:#f4efe8;--gold:#ad8b63;--muted:#8b8178}*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:15px Arial,sans-serif}header{padding:22px 6%;background:var(--ink);color:#fff;font:24px Georgia,serif;letter-spacing:3px}main{max-width:760px;margin:38px auto;padding:0 16px}.card{background:#fff;padding:28px;border-radius:12px;margin-bottom:18px;box-shadow:0 8px 28px #3028200c}h1,h2{font-family:Georgia,serif;font-weight:400}label{display:block;margin:12px 0 6px}input{width:100%;padding:13px;border:1px solid #ddd;border-radius:6px}button{padding:13px 18px;border:0;border-radius:5px;background:var(--ink);color:#fff;cursor:pointer;margin:10px 6px 0 0}button.alt{background:var(--gold)}.muted{color:var(--muted);line-height:1.6}#status{white-space:pre-wrap;margin-top:12px;color:#8c4a37}.order{border-top:1px solid #eee;padding:14px 0}.hidden{display:none}a{color:var(--gold)}
 </style></head><body><header>MY BRAND CLOSET</header><main>
-<section class="card"><h1>Welcome to your account</h1><p class="muted">Create an account or sign in to see your orders and manage your details.</p>
+<section class="card"><h1 id="accountTitle">Welcome to your account</h1><p id="accountIntro" class="muted">Create an account or sign in to see your orders and manage your details.</p>
 <div id="auth">
 <label for="fullName">Full name (for new accounts)</label><input id="fullName" autocomplete="name">
 <label for="email">Email</label><input id="email" type="email" autocomplete="email" required>
@@ -27,6 +27,23 @@
 <script>
 const db=window.supabase.createClient(STORE_CONFIG.supabaseUrl,STORE_CONFIG.supabasePublishableKey);
 const $=id=>document.getElementById(id);
+const locale=localStorage.getItem("mbc_language")==="ar"?"ar":"en";
+const copy={en:{title:"Welcome to your account",intro:"Create an account or sign in to see your orders and manage your details.",fullName:"Full name (for new accounts)",email:"Email",password:"Password",signup:"Create account",signin:"Sign in",reset:"Forgot password?",verify:"Verify your email",verifyInfo:"Enter the six-digit code from your email. You can also confirm from the email link if your email template sends one.",otp:"Email verification code",verifyButton:"Verify code",resend:"Resend code",newPassword:"Choose a new password",savePassword:"Update password",signedOut:"Sign out",orders:"Your orders",continue:"← Continue shopping",loading:"Loading orders…"},ar:{title:"مرحبًا بك في حسابك",intro:"أنشئي حسابًا أو سجّلي الدخول لمتابعة طلباتك وإدارة بياناتك.",fullName:"الاسم الكامل",email:"البريد الإلكتروني",password:"كلمة المرور",signup:"إنشاء حساب",signin:"تسجيل الدخول",reset:"نسيت كلمة المرور؟",verify:"تأكيد البريد الإلكتروني",verifyInfo:"أدخلي رمز التحقق المكوّن من ستة أرقام المرسل إلى بريدك الإلكتروني، أو استخدمي رابط التأكيد في الرسالة.",otp:"رمز تأكيد البريد الإلكتروني",verifyButton:"تأكيد الرمز",resend:"إعادة إرسال الرمز",newPassword:"اختاري كلمة مرور جديدة",savePassword:"تحديث كلمة المرور",signedOut:"تسجيل الخروج",orders:"طلباتي",continue:"العودة للتسوق →",loading:"جارٍ تحميل الطلبات…"}};
+const t=key=>copy[locale][key]||copy.en[key]||key;
+function applyLocale(){
+ document.documentElement.lang=locale;document.documentElement.dir=locale==="ar"?"rtl":"ltr";
+ $("accountTitle").textContent=t("title");$("accountIntro").textContent=t("intro");
+ const labels={fullName:"fullName",email:"email",password:"password",otp:"otp",newPassword:"newPassword"};
+ Object.entries(labels).forEach(([id,key])=>{const label=document.querySelector('label[for="'+id+'"]');if(label)label.textContent=t(key);});
+ $("signup").textContent=t("signup");$("signin").textContent=t("signin");$("reset").textContent=t("reset");
+ $("verify").querySelector("h2").textContent=t("verify");$("verify").querySelector("p").textContent=t("verifyInfo");
+ $("verifyButton").textContent=t("verifyButton");$("resend").textContent=t("resend");
+ $("recovery").querySelector("h2").textContent=t("newPassword");$("savePassword").textContent=t("savePassword");
+ $("signout").textContent=t("signedOut");$("signed").querySelector("h2").textContent=t("orders");
+ document.querySelector("main > p a").textContent=t("continue");
+ $("orders").textContent=t("loading");
+ if(locale==="ar"){$("fullName").dir="rtl";$("newPassword").dir="ltr";} 
+}
 const status=m=>$("status").textContent=m;
 let pendingEmail="";
 function show(panel){["auth","verify","recovery","signed"].forEach(id=>$(id).classList.toggle("hidden",id!==panel));}
@@ -98,6 +115,7 @@ $("savePassword").onclick=async()=>{
  $("newPassword").value="";status("Password updated successfully.");await refresh();
 };
 $("signout").onclick=async()=>{await db.auth.signOut();status("Signed out.");show("auth");};
+applyLocale();
 db.auth.onAuthStateChange((event,session)=>{
  if(event==="PASSWORD_RECOVERY"){show("recovery");status("Choose a new password.");}
  else if(event==="SIGNED_IN"||event==="USER_UPDATED"){setTimeout(refresh,0);}
