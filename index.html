@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My Brand Closet | Luxury Handbags</title>
 <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./store-config.js"></script>
 <style>
 :root{--ink:#302820;--muted:#8b8178;--cream:#f4efe8;--beige:#e8ddd0;--gold:#ad8b63;--white:#fff}
 *{box-sizing:border-box}
@@ -120,6 +122,7 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
    <option value="USD">USD</option>
   </select>
   <div class="actions">
+   <a href="./account.html" style="color:inherit;text-decoration:none;font-size:13px">My Account</a>
    <button onclick="openDrawer('wishlist')">♡ <span id="wishCount">0</span></button>
    <button onclick="openDrawer('cart')">♧ <span id="cartCount">0</span></button>
   </div>
@@ -184,16 +187,9 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
 </div>
 
 <script>
-const products=[
- {id:1,name:"The Classic",price:85,icon:"👜",category:"Shoulder",color:"Warm beige"},
- {id:2,name:"The Signature",price:110,icon:"👛",category:"Mini",color:"Soft taupe"},
- {id:3,name:"The Elegance",price:95,icon:"🛍️",category:"Tote",color:"Ivory"},
- {id:4,name:"The Everyday",price:75,icon:"👜",category:"Crossbody",color:"Caramel"},
- {id:5,name:"The Timeless",price:125,icon:"👝",category:"Shoulder",color:"Chocolate"},
- {id:6,name:"The Mini Muse",price:65,icon:"👛",category:"Mini",color:"Sand"}
-];
+let products=[];
 
-let cart=[],wishlist=[],category="All",activeProduct=null;
+let cart=[];try{cart=JSON.parse(sessionStorage.getItem("mbc_cart")||"[]")}catch{cart=[]}let wishlist=[],category="All",activeProduct=null;
 let lang="en";
 
 const translations = {
@@ -373,7 +369,7 @@ function t(key){
 
 function money(price){
  const usd=document.getElementById("currency").value==="USD";
- return usd?"$"+(price*1.41).toFixed(2):price.toFixed(2)+" JOD";
+ return usd?"$"+Number(price).toFixed(2):Number(price).toFixed(2)+" JOD";
 }
 
 
@@ -552,6 +548,8 @@ function categoryLabel(value){
  return t(value.toLowerCase());
 }
 function renderProducts(){
+ const usd=document.getElementById("currency").value==="USD";
+ products.forEach(p=>p.price=Number(usd?p.price_usd:p.price_jod)||0);
  const query=document.getElementById("search").value;
 
  let list=products.filter(p=>
@@ -618,7 +616,7 @@ function addCart(id){
 
  if(found) found.qty++;
  else cart.push({id,qty:1});
-
+ sessionStorage.setItem("mbc_cart",JSON.stringify(cart));
  renderProducts();
 }
 
@@ -729,6 +727,7 @@ function openDrawer(type){
 
 function removeCart(id){
  cart=cart.filter(x=>x.id!==id);
+ sessionStorage.setItem("mbc_cart",JSON.stringify(cart));
  renderProducts();
  openDrawer("cart");
 }
@@ -739,6 +738,18 @@ function closeDrawer(){
 }
 
 renderProducts();
+
+const storeDb=window.supabase.createClient(STORE_CONFIG.supabaseUrl,STORE_CONFIG.supabasePublishableKey);
+async function loadStoreProducts(){
+ const result=await storeDb.from("products").select("id,name,description,price_jod,price_usd,image_url,category_id,is_active").eq("is_active",true).order("created_at",{ascending:false});
+ if(result.error){document.getElementById("products").textContent="Unable to load products right now. Please try again later.";return;}
+ const cats=await storeDb.from("categories").select("id,name").eq("is_active",true);
+ const names=new Map((cats.data||[]).map(c=>[c.id,c.name]));
+ products=(result.data||[]).map(p=>{const n=(names.get(p.category_id)||"Other").toLowerCase();let c=n.includes("shoulder")||n.includes("كتف")?"Shoulder":n.includes("tote")||n.includes("كبيرة")?"Tote":n.includes("cross")||n.includes("كروس")?"Crossbody":n.includes("mini")||n.includes("صغيرة")?"Mini":"All";return {...p,category:c,color:"",icon:"👜",price_jod:Number(p.price_jod),price_usd:Number(p.price_usd)}});
+ renderProducts();
+}
+loadStoreProducts();
+
 </script>
 </body>
 </html>
