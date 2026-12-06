@@ -11,24 +11,104 @@
 <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="8" required>
 <button id="signup">Create account</button><button id="signin" class="alt">Sign in</button><button id="reset" type="button">Forgot password?</button>
 </div>
+<div id="verify" class="hidden">
+<h2>Verify your email</h2><p class="muted">Enter the six-digit code from your email. You can also confirm from the email link if your email template sends one.</p>
+<label for="otp">Email verification code</label><input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}">
+<button id="verifyButton">Verify code</button><button id="resend" class="alt">Resend code</button>
+</div>
+<div id="recovery" class="hidden">
+<h2>Choose a new password</h2>
+<label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8">
+<button id="savePassword">Update password</button>
+</div>
 <div id="signed" class="hidden"><p id="identity"></p><button id="signout">Sign out</button><h2>Your orders</h2><div id="orders" class="muted">Loading orders…</div></div>
 <div id="status" role="status" aria-live="polite"></div></section>
 <p><a href="./index.html">← Continue shopping</a></p></main>
 <script>
 const db=window.supabase.createClient(STORE_CONFIG.supabaseUrl,STORE_CONFIG.supabasePublishableKey);
-const $=id=>document.getElementById(id);const status=m=>$("status").textContent=m;
+const $=id=>document.getElementById(id);
+const status=m=>$("status").textContent=m;
+let pendingEmail="";
+function show(panel){["auth","verify","recovery","signed"].forEach(id=>$(id).classList.toggle("hidden",id!==panel));}
 async function refresh(){
- const {data:{user}}=await db.auth.getUser();
- $("auth").classList.toggle("hidden",!!user);$("signed").classList.toggle("hidden",!user);
- if(!user)return;
+ const {data:{user},error}=await db.auth.getUser();
+ if(error){status("Unable to check your account. Please refresh and try again.");return;}
+ if(!user){show("auth");return;}
+ show("signed");
  $("identity").textContent="Signed in as "+user.email;
- const {data,error}=await db.from("orders").select("id,created_at,status,subtotal,currency,payment_method,payment_status").order("created_at",{ascending:false});
- if(error){$("orders").textContent="Could not load orders. Please try again.";return;}
- $("orders").innerHTML=data.length?data.map(o=>{const d=document.createElement("div");d.className="order";d.textContent=new Date(o.created_at).toLocaleString()+" · "+o.status+" · "+Number(o.subtotal).toFixed(2)+" "+o.currency+" · "+o.payment_method;return d.outerHTML}).join(""):"No orders yet.";
+ const {data,error:ordersError}=await db.from("orders")
+  .select("id,created_at,status,subtotal,currency,payment_method,payment_status")
+  .order("created_at",{ascending:false});
+ if(ordersError){$("orders").textContent="Could not load orders. Please try again.";return;}
+ $("orders").replaceChildren();
+ if(!data?.length){$("orders").textContent="No orders yet.";return;}
+ data.forEach(o=>{
+  const row=document.createElement("div");row.className="order";
+  row.textContent=new Date(o.created_at).toLocaleString()+" · "+o.status+" · "+Number(o.subtotal).toFixed(2)+" "+o.currency+" · "+o.payment_method;
+  $("orders").append(row);
+ });
 }
-$("signup").onclick=async()=>{status("Creating account…");const {data,error}=await db.auth.signUp({email:$("email").value.trim(),password:$("password").value,options:{data:{full_name:$("fullName").value.trim()},emailRedirectTo:location.origin+location.pathname}});if(error){status(error.message);return;}status(data.session?"Account created.":"Check your email to confirm your account before signing in.");};
-$("signin").onclick=async()=>{status("Signing in…");const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error){status(error.message);return;}status("Signed in.");await refresh();};
-$("reset").onclick=async()=>{if(!$("email").value.trim()){status("Enter your email first.");return;}const {error}=await db.auth.resetPasswordForEmail($("email").value.trim(),{redirectTo:location.origin+location.pathname});status(error?error.message:"If the account exists, a password reset email has been sent.");};
-$("signout").onclick=async()=>{await db.auth.signOut();status("Signed out.");await refresh();};
-db.auth.onAuthStateChange(()=>{setTimeout(refresh,0)});refresh();
+$("signup").onclick=async()=>{
+ const email=$("email").value.trim().toLowerCase();
+ const password=$("password").value;
+ if(!email||password.length<8){status("Enter a valid email and a password of at least 8 characters.");return;}
+ if($("fullName").value.trim().length<2){status("Please enter your full name.");return;}
+ pendingEmail=email;status("Creating account…");
+ const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:$("fullName").value.trim()},emailRedirectTo:location.origin+location.pathname}});
+ if(error){status(error.message);return;}
+ if(data.session){status("Account created and signed in.");await refresh();return;}
+ show("verify");
+ status("Check your inbox. Enter the code if the email contains one, or click its confirmation link.");
+};
+$("verifyButton").onclick=async()=>{
+ const token=$("otp").value.trim();
+ if(!/^\d{6}$/.test(token)){status("Enter the six-digit code.");return;}
+ status("Verifying…");
+ const {error}=await db.auth.verifyOtp({email:pendingEmail||$("email").value.trim().toLowerCase(),token,type:"email"});
+ if(error){status(error.message);return;}
+ status("Email confirmed.");await refresh();
+};
+$("resend").onclick=async()=>{
+ const email=pendingEmail||$("email").value.trim().toLowerCase();
+ if(!email){status("Enter your email first.");return;}
+ status("Sending a new code…");
+ const {error}=await db.auth.resend({type:"signup",email});
+ status(error?error.message:"A new confirmation email has been requested.");
+};
+$("signin").onclick=async()=>{
+ const email=$("email").value.trim().toLowerCase();
+ status("Signing in…");
+ const {error}=await db.auth.signInWithPassword({email,password:$("password").value});
+ if(error){status(error.message);return;}
+ status("Signed in.");await refresh();
+};
+$("reset").onclick=async()=>{
+ const email=$("email").value.trim().toLowerCase();
+ if(!email){status("Enter your email first.");return;}
+ status("Requesting password reset…");
+ const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname+"?mode=recovery"});
+ status(error?error.message:"If the account exists, a password reset email has been sent.");
+};
+$("savePassword").onclick=async()=>{
+ const password=$("newPassword").value;
+ if(password.length<8){status("Use at least 8 characters for the new password.");return;}
+ status("Updating password…");
+ const {error}=await db.auth.updateUser({password});
+ if(error){status(error.message);return;}
+ $("newPassword").value="";status("Password updated successfully.");await refresh();
+};
+$("signout").onclick=async()=>{await db.auth.signOut();status("Signed out.");show("auth");};
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==="PASSWORD_RECOVERY"){show("recovery");status("Choose a new password.");}
+ else if(event==="SIGNED_IN"||event==="USER_UPDATED"){setTimeout(refresh,0);}
+ else if(event==="SIGNED_OUT"){show("auth");}
+});
+(async()=>{
+ const mode=new URLSearchParams(location.search).get("mode");
+ if(mode==="recovery"){
+  const {data:{session}}=await db.auth.getSession();
+  if(session){show("recovery");status("Choose a new password.");return;}
+ }
+ await refresh();
+})();
 </script></body></html>
