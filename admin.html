@@ -45,7 +45,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <label>Password</label>
   <input id="password" type="password" autocomplete="current-password" placeholder="Password">
   <button onclick="login()">Sign In</button>
-  <div id="message"></div>
+  <div id="loginMessage"></div>
  </div>
 
  <div id="dashboard">
@@ -78,6 +78,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </div>
    </div>
 
+   <label>Available Stock</label>
+   <input id="stock" type="number" min="0" step="1" value="0">
+
    <label>Image URL</label>
    <input id="imageUrl" type="url" placeholder="https://...">
 
@@ -88,7 +91,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
    <button class="secondary" onclick="saveProduct()">Save Product</button>
    <button onclick="resetForm()">Clear</button>
-   <div id="message"></div>
+   <div id="dashboardMessage"></div>
   </div>
 
   <div class="panel">
@@ -110,7 +113,8 @@ const db = window.supabase.createClient(
 const $ = id => document.getElementById(id);
 
 function message(text){
- $("message").textContent = text;
+ const target = $("dashboard").style.display === "block" ? $("dashboardMessage") : $("loginMessage");
+ if(target) target.textContent = text;
 }
 
 async function login(){
@@ -214,7 +218,7 @@ async function loadProducts(){
 
   const price=document.createElement("div");
   price.className="small";
-  price.textContent=p.price_jod+" JOD · "+p.price_usd+" USD";
+  price.textContent=p.price_jod+" JOD · "+p.price_usd+" USD · Stock: "+(p.stock ?? 0);
 
   const status=document.createElement("div");
   status.className="small";
@@ -252,6 +256,7 @@ async function saveProduct(){
  const priceJod=Number($("priceJod").value);
  const priceUsd=Number($("priceUsd").value);
  const imageUrl=$("imageUrl").value.trim();
+ const stock=Number($("stock").value);
  const categoryId=$("category").value || null;
 
  if(!name || $("priceJod").value==="" || $("priceUsd").value===""){
@@ -259,7 +264,7 @@ async function saveProduct(){
   return;
  }
 
- if(!Number.isFinite(priceJod) || !Number.isFinite(priceUsd) || priceJod<0 || priceUsd<0){
+ if(!Number.isFinite(priceJod) || !Number.isFinite(priceUsd) || priceJod<0 || priceUsd<0 || !Number.isInteger(stock) || stock<0){
   message("Please enter valid prices.");
   return;
  }
@@ -275,7 +280,8 @@ async function saveProduct(){
   price_jod:priceJod,
   price_usd:priceUsd,
   image_url:imageUrl || null,
-  category_id:categoryId
+  category_id:categoryId,
+  stock
  };
 
  message("Saving...");
@@ -301,6 +307,7 @@ function editProduct(p){
  $("priceJod").value=p.price_jod;
  $("priceUsd").value=p.price_usd;
  $("imageUrl").value=p.image_url||"";
+ $("stock").value=p.stock ?? 0;
  $("category").value=p.category_id||"";
  $("formTitle").textContent="Edit Product";
  window.scrollTo({top:0,behavior:"smooth"});
@@ -313,6 +320,7 @@ function resetForm(){
  $("priceJod").value="";
  $("priceUsd").value="";
  $("imageUrl").value="";
+ $("stock").value="0";
  $("category").value="";
  $("formTitle").textContent="Add New Product";
 }
