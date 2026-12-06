@@ -192,7 +192,7 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
 let products=[];
 
 let cart=[];try{cart=JSON.parse(sessionStorage.getItem("mbc_cart")||"[]")}catch{cart=[]}let wishlist=[],category="All",activeProduct=null;
-let lang=localStorage.getItem("mbc_language")==="ar"?"ar":"en";
+let lang=localStorage.getItem("mbc_language")||"en";
 
 const translations = {
 en:{
@@ -436,7 +436,7 @@ function extra(key){
 }
 
 function setLanguage(value){
- lang=value==="ar"?"ar":value;
+ lang=translations[value]?value:"en";
  localStorage.setItem("mbc_language",lang);
  document.getElementById("language").value=lang;
 
