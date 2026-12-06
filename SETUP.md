@@ -32,6 +32,9 @@ Do not run the older migration filenames from earlier drafts. The migration pres
 - Category names containing Shoulder, Tote, Crossbody, or Mini (or their corresponding Arabic terms) map to the current storefront filters.
 - The connected project now contains four active starter categories and four marked demo products. No real customer orders have been placed.
 
+## Automated validation
+A GitHub Actions workflow now runs on pushes to the review branch and pull requests targeting `main`. It parses the inline JavaScript in the storefront/admin/account/checkout pages, checks for duplicate HTML IDs, validates migration filename format, checks the checkout locale parameter, and rejects browser-exposed secret/service-role settings. The latest run passed.
+
 ## Verification completed
 - The migration was applied successfully and appears in Supabase migration history.
 - A transaction-wrapped SQL integration test placed an Arabic-language DEMO order at the discounted database price, set the order demo marker, and decremented stock; the test transaction was rolled back. Verification confirmed zero saved orders and restored demo stock.
@@ -50,6 +53,7 @@ The demo catalog and photo-refresh migrations are applied to the connected Supab
 - `20261206210544_seed_demo_handbag_products.sql`
 - `20261206211413_refresh_demo_stock_images.sql`
 - `20261206212721_use_verified_pexels_tote_and_crossbody_photos.sql`
+- `20261206212721_use_verified_pexels_tote_and_crossbody_photos.sql`
 
 Pexels stock photos are allowed on websites and e-commerce shops under the [Pexels license](https://www.pexels.com/license/), but these sample photos are not photos of actual inventory. Replace them with the real product photos before launch.
 
@@ -62,4 +66,4 @@ Pexels stock photos are allowed on websites and e-commerce shops under the [Pexe
 - Review backups, monitoring, and final GitHub Pages deployment settings.
 
 ## Release status
-This is still a draft review branch. It is a separate review branch and has not been merged or deployed. The Supabase database migration is applied, but the site has not been released and the browser/SMTP end-to-end checks remain outstanding.
+This is still a draft review branch. It is a separate review branch and has not been merged or deployed. All six Supabase migrations are applied. The static validation workflow passes; full browser and SMTP end-to-end checks remain outstanding.
