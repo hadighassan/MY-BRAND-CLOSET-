@@ -192,7 +192,7 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
 let products=[];
 
 let cart=[];try{cart=JSON.parse(sessionStorage.getItem("mbc_cart")||"[]")}catch{cart=[]}let wishlist=[],category="All",activeProduct=null;
-let lang="en";
+let lang=localStorage.getItem("mbc_language")==="ar"?"ar":"en";
 
 const translations = {
 en:{
@@ -436,10 +436,12 @@ function extra(key){
 }
 
 function setLanguage(value){
- lang=value;
+ lang=value==="ar"?"ar":value;
+ localStorage.setItem("mbc_language",lang);
+ document.getElementById("language").value=lang;
 
  document.documentElement.lang=value;
- document.documentElement.dir=value==="ar"?"rtl":"ltr";
+ document.documentElement.dir=lang==="ar"?"rtl":"ltr";
 
  document.getElementById("heroTitle").innerHTML=t("hero");
  document.getElementById("heroText").innerHTML=t("text");
@@ -469,15 +471,10 @@ function setLanguage(value){
   sort.options[3].text=t("name");
  }
 
- renderProducts();
-
- if(activeProduct && document.getElementById("modal").classList.contains("show")){
-  openProduct(activeProduct.id);
- }
-
- if(currentDrawer){
-  openDrawer(currentDrawer);
- }
+ loadStoreProducts().then(()=>{
+  if(activeProduct && document.getElementById("modal").classList.contains("show")) openProduct(activeProduct.id);
+  if(currentDrawer) openDrawer(currentDrawer);
+ });
 }
 
 // Search in multiple languages
@@ -709,20 +706,21 @@ renderProducts();
 const storeDb=window.supabase.createClient(STORE_CONFIG.supabaseUrl,STORE_CONFIG.supabasePublishableKey);
 async function loadStoreProducts(){
  const result=await storeDb.from("products")
-  .select("id,name,description,price_jod,price_usd,discount_percent,stock,image_url,category_id,is_active")
+  .select("id,name,name_ar,description,description_ar,price_jod,price_usd,discount_percent,stock,image_url,category_id,is_active")
   .eq("is_active",true).order("created_at",{ascending:false});
  if(result.error){document.getElementById("products").textContent="Unable to load products right now. Please try again later.";return;}
- const cats=await storeDb.from("categories").select("id,name").eq("is_active",true);
- const names=new Map((cats.data||[]).map(c=>[c.id,c.name]));
+ const cats=await storeDb.from("categories").select("id,name,name_ar").eq("is_active",true);
+ const names=new Map((cats.data||[]).map(c=>[c.id,lang==="ar"?(c.name_ar||c.name):c.name]));
  products=(result.data||[]).map(p=>{
-  const n=(names.get(p.category_id)||"Other").toLowerCase();
+  const categoryName=(names.get(p.category_id)||"Other");
+  const n=String(categoryName).toLowerCase();
   const c=n.includes("shoulder")||n.includes("كتف")?"Shoulder":
    n.includes("tote")||n.includes("كبيرة")?"Tote":
    n.includes("cross")||n.includes("كروس")?"Crossbody":
    n.includes("mini")||n.includes("صغيرة")?"Mini":"All";
   const discount=Math.max(0,Math.min(100,Number(p.discount_percent)||0));
   const baseJod=Number(p.price_jod)||0,baseUsd=Number(p.price_usd)||0;
-  return {...p,category:c,color:"",icon:"👜",discount_percent:discount,
+  return {...p,name_en:p.name,description_en:p.description,name:lang==="ar"?(p.name_ar||p.name):p.name,description:lang==="ar"?(p.description_ar||p.description):p.description,category:c,color:"",icon:"👜",discount_percent:discount,
    base_price_jod:baseJod,base_price_usd:baseUsd,
    price_jod:Math.round((baseJod*(1-discount/100)+Number.EPSILON)*100)/100,
    price_usd:Math.round((baseUsd*(1-discount/100)+Number.EPSILON)*100)/100,
@@ -734,7 +732,8 @@ async function loadStoreProducts(){
  renderProducts();
 }
 
-loadStoreProducts();
+const initialLanguage=lang;
+setLanguage(initialLanguage);
 
 </script>
 
