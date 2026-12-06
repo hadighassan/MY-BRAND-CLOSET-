@@ -667,13 +667,13 @@ function openProduct(id){
 
    <p><b>${t("category")}:</b> ${escapeHtml(categoryLabel(activeProduct.category))}</p>
 
-   <button class="primary" onclick="addCart(${activeProduct.id});closeModal()">
+   <button class="primary" onclick="addCart('${activeProduct.id}');closeModal()">
     ${t("add")}
    </button>
 
    <button class="primary"
     style="background:white;color:#302820;border:1px solid;margin-top:10px"
-    onclick="toggleWish(null,${activeProduct.id});openProduct(${activeProduct.id})">
+    onclick="toggleWish(null,'${activeProduct.id}');openProduct(${activeProduct.id})">
     ♡ ${extra("addWish")}
    </button>
   </div>
@@ -710,8 +710,8 @@ function openDrawer(type){
 
     <button onclick="${
      type==="cart"
-      ?`removeCart(${p.id})`
-      :`toggleWish(null,${p.id});openDrawer('wishlist')`
+      ?`removeCart('${p.id}')`
+      :`toggleWish(null,'${p.id}');openDrawer('wishlist')`
     }">${t("remove")}</button>
    </div>
   </div>
