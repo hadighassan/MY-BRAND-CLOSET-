@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My Brand Closet | Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./store-config.js"></script>
 <style>
 :root{--ink:#302820;--cream:#f4efe8;--gold:#ad8b63;--muted:#8b8178}
 *{box-sizing:border-box}
@@ -81,8 +82,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
    <label>Available Stock</label>
    <input id="stock" type="number" min="0" step="1" value="0">
 
-   <label>Image URL</label>
+   <label>Discount (%)</label>
+   <input id="discountPercent" type="number" min="0" max="100" step="0.5" value="0">
+
+   <label>Product image URL</label>
    <input id="imageUrl" type="url" placeholder="https://...">
+   <label>Or upload an image (JPG, PNG, WebP · max 5 MB)</label>
+   <input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp">
 
    <label>Category</label>
    <select id="category">
@@ -95,8 +101,24 @@ button:disabled{opacity:.5;cursor:not-allowed}
   </div>
 
   <div class="panel">
+   <h2>Categories</h2>
+   <div class="grid"><div><label>New category name</label><input id="categoryName" maxlength="60" placeholder="e.g. Shoulder Bags"></div><div style="align-self:end"><button class="secondary" onclick="addCategory()">Add Category</button></div></div>
+   <div id="categoriesList">Loading categories...</div>
+  </div>
+
+  <div class="panel">
+   <h2>Store Overview</h2>
+   <div class="grid" id="summaryStats"><div>Loading report…</div></div>
+  </div>
+
+  <div class="panel">
    <h2>Products</h2>
    <div id="productsList">Loading products...</div>
+  </div>
+
+  <div class="panel">
+   <h2>Customers</h2>
+   <div id="customersList">Loading customers...</div>
   </div>
 
   <div class="panel">
@@ -107,13 +129,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </main>
 
 <script>
-const SUPABASE_URL = "https://wfuieusgmzjyidiobuqi.supabase.co";
-const SUPABASE_KEY = "sb_publishable_KZiocMzI0GeSu9-aigdlcg_uFbPKY-E";
-
-const db = window.supabase.createClient(
- SUPABASE_URL,
- SUPABASE_KEY
-);
+const db = window.supabase.createClient(STORE_CONFIG.supabaseUrl, STORE_CONFIG.supabasePublishableKey);
 
 const $ = id => document.getElementById(id);
 
@@ -160,6 +176,8 @@ async function checkAdmin(){
  await loadCategories();
  await loadProducts();
  await loadOrders();
+ await loadCustomers();
+ await loadSummary();
 }
 
 async function logout(){
@@ -169,22 +187,26 @@ async function logout(){
 }
 
 async function loadCategories(){
- const {data,error} = await db
-  .from("categories")
-  .select("id,name")
-  .eq("is_active",true)
-  .order("name");
-
- if(error){message(error.message);return}
-
- $("category").innerHTML='<option value="">No category</option>';
-
+ const {data,error}=await db.from("categories").select("id,name,is_active").order("name");
+ if(error){message(error.message);return;}
+ $("category").replaceChildren(new Option("No category",""));
+ const list=$("categoriesList");list.replaceChildren();
  (data||[]).forEach(c=>{
-  const option=document.createElement("option");
-  option.value=c.id;
-  option.textContent=c.name;
-  $("category").appendChild(option);
+  if(c.is_active)$("category").add(new Option(c.name,c.id));
+  const row=document.createElement("div");row.className="product";
+  const title=document.createElement("span");title.textContent=c.name+(c.is_active?" · Active":" · Hidden");
+  const toggle=document.createElement("button");toggle.className="secondary";toggle.textContent=c.is_active?"Hide":"Show";
+  toggle.onclick=async()=>{toggle.disabled=true;const {error}=await db.from("categories").update({is_active:!c.is_active}).eq("id",c.id);toggle.disabled=false;if(error){message(error.message);return;}await loadCategories();};
+  row.append(title,toggle);list.append(row);
  });
+ if(!data?.length)list.textContent="No categories yet.";
+}
+async function addCategory(){
+ const name=$("categoryName").value.trim();
+ if(name.length<2){message("Enter a category name with at least two characters.");return;}
+ const {error}=await db.from("categories").insert({name,is_active:true});
+ if(error){message(error.message);return;}
+ $("categoryName").value="";message("Category added.");await loadCategories();
 }
 
 async function loadProducts(){
@@ -224,7 +246,7 @@ async function loadProducts(){
 
   const price=document.createElement("div");
   price.className="small";
-  price.textContent=p.price_jod+" JOD · "+p.price_usd+" USD · Stock: "+(p.stock ?? 0);
+  price.textContent=p.price_jod+" JOD · "+p.price_usd+" USD · Stock: "+(p.stock ?? 0)+" · Discount: "+(p.discount_percent ?? 0)+"%";
 
   const status=document.createElement("div");
   status.className="small";
@@ -261,6 +283,9 @@ async function loadOrders(){
  if(error){host.textContent="Could not load orders: "+error.message;return;}
  host.replaceChildren();
  if(!data?.length){host.textContent="No orders yet.";return;}
+ const itemsResult=await db.from("order_items").select("order_id,product_name,quantity,unit_price,currency").in("order_id",data.map(o=>o.id));
+ const itemsByOrder=new Map();
+ (itemsResult.data||[]).forEach(item=>{if(!itemsByOrder.has(item.order_id))itemsByOrder.set(item.order_id,[]);itemsByOrder.get(item.order_id).push(item);});
  data.forEach(order=>{
   const row=document.createElement("div");row.className="product";
   const info=document.createElement("div");info.className="info";
@@ -268,7 +293,9 @@ async function loadOrders(){
   const meta=document.createElement("div");meta.className="small";meta.textContent=new Date(order.created_at).toLocaleString()+" · "+order.customer_email+" · "+order.customer_phone;
   const address=document.createElement("div");address.className="small";address.textContent=order.shipping_address;
   const payment=document.createElement("div");payment.className="small";payment.textContent=order.payment_method+" · "+order.payment_status;
-  info.append(title,meta,address,payment);
+  const itemLine=document.createElement("div");itemLine.className="small";
+  itemLine.textContent=(itemsByOrder.get(order.id)||[]).map(i=>i.product_name+" × "+i.quantity+" ("+Number(i.unit_price).toFixed(2)+" "+i.currency+")").join(" · ")||"Items unavailable";
+  info.append(title,meta,address,payment,itemLine);
   const status=document.createElement("select");
   ["pending","confirmed","processing","shipped","delivered","cancelled"].forEach(value=>{const option=document.createElement("option");option.value=value;option.textContent=value;option.selected=value===order.status;status.append(option)});
   status.setAttribute("aria-label","Order status");
@@ -279,54 +306,32 @@ async function loadOrders(){
 
 async function saveProduct(){
  const id=$("productId").value;
-
  const name=$("name").value.trim();
  const description=$("description").value.trim();
  const priceJod=Number($("priceJod").value);
  const priceUsd=Number($("priceUsd").value);
- const imageUrl=$("imageUrl").value.trim();
+ let imageUrl=$("imageUrl").value.trim();
  const stock=Number($("stock").value);
- const categoryId=$("category").value || null;
-
- if(!name || $("priceJod").value==="" || $("priceUsd").value===""){
-  message("Please enter the product name and both prices.");
-  return;
+ const discountPercent=Number($("discountPercent").value);
+ const categoryId=$("category").value||null;
+ const file=$("imageFile").files?.[0]||null;
+ if(!name||$("priceJod").value===""||$("priceUsd").value===""){message("Please enter the product name and both prices.");return;}
+ if(!Number.isFinite(priceJod)||!Number.isFinite(priceUsd)||priceJod<0||priceUsd<0||!Number.isInteger(stock)||stock<0||!Number.isFinite(discountPercent)||discountPercent<0||discountPercent>100){message("Please enter valid prices, stock and discount (0–100%).");return;}
+ if(imageUrl&&!/^https?:\/\//i.test(imageUrl)){message("Please enter a valid image URL.");return;}
+ message("Saving product…");
+ if(file){
+  const allowed=["image/jpeg","image/png","image/webp"];
+  if(!allowed.includes(file.type)||file.size>5*1024*1024){message("Choose a JPG, PNG or WebP image smaller than 5 MB.");return;}
+  const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+  const path="products/"+crypto.randomUUID()+"."+ext;
+  const {error:uploadError}=await db.storage.from("product-images").upload(path,file,{upsert:false,contentType:file.type});
+  if(uploadError){message("Image upload failed: "+uploadError.message);return;}
+  imageUrl=db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
  }
-
- if(!Number.isFinite(priceJod) || !Number.isFinite(priceUsd) || priceJod<0 || priceUsd<0 || !Number.isInteger(stock) || stock<0){
-  message("Please enter valid prices.");
-  return;
- }
-
- if(imageUrl && !/^https?:\/\//i.test(imageUrl)){
-  message("Please enter a valid image URL.");
-  return;
- }
-
- const product={
-  name,
-  description,
-  price_jod:priceJod,
-  price_usd:priceUsd,
-  image_url:imageUrl || null,
-  category_id:categoryId,
-  stock
- };
-
- message("Saving...");
-
- const result=id
-  ? await db.from("products").update(product).eq("id",id)
-  : await db.from("products").insert(product);
-
- if(result.error){
-  message(result.error.message);
-  return;
- }
-
- message("Product saved successfully.");
- resetForm();
- await loadProducts();
+ const product={name,description,price_jod:priceJod,price_usd:priceUsd,image_url:imageUrl||null,category_id:categoryId,stock,discount_percent:discountPercent};
+ const result=id?await db.from("products").update(product).eq("id",id):await db.from("products").insert(product);
+ if(result.error){message(result.error.message);return;}
+ message("Product saved successfully.");resetForm();await loadProducts();
 }
 
 function editProduct(p){
@@ -337,6 +342,8 @@ function editProduct(p){
  $("priceUsd").value=p.price_usd;
  $("imageUrl").value=p.image_url||"";
  $("stock").value=p.stock ?? 0;
+ $("discountPercent").value=p.discount_percent ?? 0;
+ $("imageFile").value="";
  $("category").value=p.category_id||"";
  $("formTitle").textContent="Edit Product";
  window.scrollTo({top:0,behavior:"smooth"});
@@ -350,6 +357,8 @@ function resetForm(){
  $("priceUsd").value="";
  $("imageUrl").value="";
  $("stock").value="0";
+ $("discountPercent").value="0";
+ $("imageFile").value="";
  $("category").value="";
  $("formTitle").textContent="Add New Product";
 }
@@ -370,6 +379,31 @@ async function deleteProduct(id){
 
  if(error){message(error.message);return}
  await loadProducts();
+}
+
+async function loadCustomers(){
+ const host=$("customersList");host.textContent="Loading customers...";
+ const {data,error}=await db.from("profiles").select("id,email,full_name,phone,created_at,role").order("created_at",{ascending:false}).limit(200);
+ if(error){host.textContent="Could not load customers: "+error.message;return;}
+ host.replaceChildren();
+ const customers=(data||[]).filter(p=>p.role!=="admin");
+ if(!customers.length){host.textContent="No customer accounts yet.";return;}
+ customers.forEach(p=>{const row=document.createElement("div");row.className="product";const info=document.createElement("div");info.className="info";const title=document.createElement("b");title.textContent=p.full_name||"Customer";const detail=document.createElement("div");detail.className="small";detail.textContent=(p.email||"No email")+" · "+(p.phone||"No phone")+" · Joined "+new Date(p.created_at).toLocaleDateString();info.append(title,detail);row.append(info);host.append(row);});
+}
+async function loadSummary(){
+ const host=$("summaryStats");host.textContent="Loading report…";
+ const {data,error}=await db.from("orders").select("subtotal,currency,status");
+ if(error){host.textContent="Could not load report: "+error.message;return;}
+ const orders=data||[];const paidLike=orders.filter(o=>o.status!=="cancelled");
+ const totals={JOD:0,USD:0};paidLike.forEach(o=>{totals[o.currency]=(totals[o.currency]||0)+Number(o.subtotal||0);});
+ const pending=orders.filter(o=>o.status==="pending").length;
+ const cards=[
+  ["Orders",String(orders.length)],
+  ["Pending",String(pending)],
+  ["Sales · JOD",totals.JOD.toFixed(2)],
+  ["Sales · USD",totals.USD.toFixed(2)]
+ ];
+ host.replaceChildren();cards.forEach(([label,value])=>{const card=document.createElement("div");card.className="panel";const name=document.createElement("div");name.className="small";name.textContent=label;const amount=document.createElement("h2");amount.textContent=value;card.append(name,amount);host.append(card);});
 }
 
 db.auth.onAuthStateChange((event)=>{
