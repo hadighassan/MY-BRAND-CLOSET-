@@ -368,9 +368,19 @@ function t(key){
  return (translations[lang]||translations.en)[key]||translations.en[key]||key;
 }
 
-function money(price){
+function money(value){
  const usd=document.getElementById("currency").value==="USD";
- return usd?"$"+Number(price).toFixed(2):Number(price).toFixed(2)+" JOD";
+ const amount = value && typeof value === "object"
+  ? Number(usd ? (value.priceUsd ?? value.price ?? 0) : (value.price ?? 0))
+  : Number(value);
+ return usd ? "$"+amount.toFixed(2) : amount.toFixed(2)+" JOD";
+}
+function escapeHtml(value){
+ return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function safeImageUrl(value){
+ try { const url = new URL(value); return ["https:","http:"].includes(url.protocol) ? url.href : ""; }
+ catch (_) { return ""; }
 }
 
 
@@ -571,12 +581,12 @@ function renderProducts(){
    </button>
 
    <div class="photo" onclick="openProduct(${p.id})">
-    <span>${p.image_url ? `<img src="${p.image_url}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover">` : p.icon}</span>
+    <span>${p.image_url ? `<img src="${escapeHtml(safeImageUrl(p.image_url))}" alt="${escapeHtml(p.name)}" style="width:100%;height:100%;object-fit:cover">` : p.icon}</span>
    </div>
 
-   <h3 onclick="openProduct(${p.id})">${p.name}</h3>
+   <h3 onclick="openProduct(${p.id})">${escapeHtml(p.name)}</h3>
 
-   <div class="price">${money(p.price)}</div>
+   <div class="price">${money(p)}</div>
 
    <div class="card-actions">
     <button onclick="addCart(${p.id})">${t("add")}</button>
@@ -647,15 +657,15 @@ function openProduct(id){
   <div>
    <div class="eyebrow">My Brand Closet · EXCLUSIVE</div>
 
-   <h2>${activeProduct.name}</h2>
+   <h2>${escapeHtml(activeProduct.name)}</h2>
 
-   <div class="detail-price">${money(activeProduct.price)}</div>
+   <div class="detail-price">${money(activeProduct)}</div>
 
    <p>${t("description")}</p>
 
-   <p><b>${t("color")}:</b> ${activeProduct.color}</p>
+   <p><b>${t("color")}:</b> ${escapeHtml(activeProduct.color)}</p>
 
-   <p><b>${t("category")}:</b> ${categoryLabel(activeProduct.category)}</p>
+   <p><b>${t("category")}:</b> ${escapeHtml(categoryLabel(activeProduct.category))}</p>
 
    <button class="primary" onclick="addCart(${activeProduct.id});closeModal()">
     ${t("add")}
@@ -696,7 +706,7 @@ function openDrawer(type){
    <div style="flex:1">
     <b>${p.name}</b>
 
-    <p>${money(p.price)} ${p.qty>1?" × "+p.qty:""}</p>
+    <p>${money(p)} ${p.qty>1?" × "+p.qty:""}</p>
 
     <button onclick="${
      type==="cart"
@@ -708,7 +718,7 @@ function openDrawer(type){
  `).join(""):`<div class="empty">${t("empty")}</div>`;
 
  if(type==="cart"&&items.length){
-  let total=items.reduce((s,p)=>s+p.price*p.qty,0);
+  let total={price:items.reduce((s,p)=>s+p.price*p.qty,0),priceUsd:items.reduce((s,p)=>s+Number(p.priceUsd??p.price)*p.qty,0)};
 
   html+=`
    <div class="total">
