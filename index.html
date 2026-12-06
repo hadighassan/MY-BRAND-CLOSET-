@@ -87,6 +87,7 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
 }
 @media(max-width:390px){.products{grid-template-columns:1fr}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -570,7 +571,7 @@ function renderProducts(){
    </button>
 
    <div class="photo" onclick="openProduct(${p.id})">
-    <span>${p.icon}</span>
+    <span>${p.image_url ? `<img src="${p.image_url}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover">` : p.icon}</span>
    </div>
 
    <h3 onclick="openProduct(${p.id})">${p.name}</h3>
@@ -751,5 +752,6 @@ async function loadStoreProducts(){
 loadStoreProducts();
 
 </script>
+<script src="./store-auth.js"></script>
 </body>
 </html>
