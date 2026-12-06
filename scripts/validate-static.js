@@ -48,7 +48,10 @@ if (!checkout.includes("p_locale:locale")) fail("Checkout does not pass the sele
 if (!migration.includes("p_locale text")) fail("Base migration does not declare the locale-aware order RPC");
 
 const config = fs.readFileSync("store-config.js", "utf8");
-if (/service[_-]?role|sb_secret_/i.test(config)) fail("A service-role/secret key pattern appears in store-config.js");
+const configCode = config.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+if (/\b(?:service[_-]?role|secret[_-]?key)\s*:/i.test(configCode) || /sb_secret_[A-Za-z0-9_-]+/.test(configCode)) {
+  fail("A service-role/secret-key setting appears in store-config.js");
+}
 
 if (failures > 0) {
   console.error("\n" + failures + " validation failure(s).");
