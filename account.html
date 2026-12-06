@@ -28,6 +28,8 @@
 const db=window.supabase.createClient(STORE_CONFIG.supabaseUrl,STORE_CONFIG.supabasePublishableKey);
 const $=id=>document.getElementById(id);
 const locale=localStorage.getItem("mbc_language")==="ar"?"ar":"en";
+const nextPage=new URLSearchParams(location.search).get("next");
+function continueAfterAuth(){if(nextPage==="checkout"){location.replace("./checkout.html");return true;}return false;}
 const copy={en:{title:"Welcome to your account",intro:"Create an account or sign in to see your orders and manage your details.",fullName:"Full name (for new accounts)",email:"Email",password:"Password",signup:"Create account",signin:"Sign in",reset:"Forgot password?",verify:"Verify your email",verifyInfo:"Enter the six-digit code from your email. You can also confirm from the email link if your email template sends one.",otp:"Email verification code",verifyButton:"Verify code",resend:"Resend code",newPassword:"Choose a new password",savePassword:"Update password",signedOut:"Sign out",orders:"Your orders",continue:"← Continue shopping",loading:"Loading orders…"},ar:{title:"مرحبًا بك في حسابك",intro:"أنشئي حسابًا أو سجّلي الدخول لمتابعة طلباتك وإدارة بياناتك.",fullName:"الاسم الكامل",email:"البريد الإلكتروني",password:"كلمة المرور",signup:"إنشاء حساب",signin:"تسجيل الدخول",reset:"نسيت كلمة المرور؟",verify:"تأكيد البريد الإلكتروني",verifyInfo:"أدخلي رمز التحقق المكوّن من ستة أرقام المرسل إلى بريدك الإلكتروني، أو استخدمي رابط التأكيد في الرسالة.",otp:"رمز تأكيد البريد الإلكتروني",verifyButton:"تأكيد الرمز",resend:"إعادة إرسال الرمز",newPassword:"اختاري كلمة مرور جديدة",savePassword:"تحديث كلمة المرور",signedOut:"تسجيل الخروج",orders:"طلباتي",continue:"العودة للتسوق →",loading:"جارٍ تحميل الطلبات…"}};
 const t=key=>copy[locale][key]||copy.en[key]||key;
 function applyLocale(){
@@ -51,6 +53,7 @@ async function refresh(){
  const {data:{user},error}=await db.auth.getUser();
  if(error){status("Unable to check your account. Please refresh and try again.");return;}
  if(!user){show("auth");return;}
+ if(continueAfterAuth())return;
  show("signed");
  $("identity").textContent="Signed in as "+user.email;
  const {data,error:ordersError}=await db.from("orders")
