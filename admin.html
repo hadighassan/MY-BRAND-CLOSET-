@@ -412,18 +412,29 @@ async function loadCustomers(){
 }
 async function loadSummary(){
  const host=$("summaryStats");host.textContent="Loading report…";
- const {data,error}=await db.from("orders").select("subtotal,currency,status");
+ const {data,error}=await db.from("orders").select("subtotal,currency,status,is_demo");
  if(error){host.textContent="Could not load report: "+error.message;return;}
- const orders=data||[];const paidLike=orders.filter(o=>o.status!=="cancelled");
- const totals={JOD:0,USD:0};paidLike.forEach(o=>{totals[o.currency]=(totals[o.currency]||0)+Number(o.subtotal||0);});
- const pending=orders.filter(o=>o.status==="pending").length;
+ const allOrders=data||[];
+ const demoOrders=allOrders.filter(o=>o.is_demo);
+ const realOrders=allOrders.filter(o=>!o.is_demo);
+ const salesOrders=realOrders.filter(o=>o.status!=="cancelled");
+ const totals={JOD:0,USD:0};
+ salesOrders.forEach(o=>{totals[o.currency]=(totals[o.currency]||0)+Number(o.subtotal||0);});
+ const pending=realOrders.filter(o=>o.status==="pending").length;
  const cards=[
-  ["Orders",String(orders.length)],
-  ["Pending",String(pending)],
+  ["Real orders",String(realOrders.length)],
+  ["Demo test orders",String(demoOrders.length)],
+  ["Pending real orders",String(pending)],
   ["Sales · JOD",totals.JOD.toFixed(2)],
   ["Sales · USD",totals.USD.toFixed(2)]
  ];
- host.replaceChildren();cards.forEach(([label,value])=>{const card=document.createElement("div");card.className="panel";const name=document.createElement("div");name.className="small";name.textContent=label;const amount=document.createElement("h2");amount.textContent=value;card.append(name,amount);host.append(card);});
+ host.replaceChildren();
+ cards.forEach(([label,value])=>{
+  const card=document.createElement("div");card.className="panel";
+  const name=document.createElement("div");name.className="small";name.textContent=label;
+  const amount=document.createElement("h2");amount.textContent=value;
+  card.append(name,amount);host.append(card);
+ });
 }
 
 db.auth.onAuthStateChange((event)=>{
