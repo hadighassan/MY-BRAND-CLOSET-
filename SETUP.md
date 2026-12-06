@@ -30,11 +30,11 @@ Do not run the older migration filenames from earlier drafts. The migration pres
 - Add active categories and products from the admin page. Set stock above zero for items you intend to sell.
 - Provide English and Arabic product names/descriptions and category names. The storefront falls back to English when an Arabic field is blank.
 - Category names containing Shoulder, Tote, Crossbody, or Mini (or their corresponding Arabic terms) map to the current storefront filters.
-- The current product and category tables in the connected project were empty at the time of verification.
+- The connected project now contains four active starter categories and four marked demo products. No real customer orders have been placed.
 
 ## Verification completed
 - The migration was applied successfully and appears in Supabase migration history.
-- A transaction-wrapped SQL integration test placed an Arabic-language test order at the discounted database price and decremented stock; the test transaction was rolled back, so no test order/product/stock change was retained.
+- A transaction-wrapped SQL integration test placed an Arabic-language DEMO order at the discounted database price, set the order demo marker, and decremented stock; the test transaction was rolled back. Verification confirmed zero saved orders and restored demo stock.
 - Anonymous access was checked: only active products were visible; anonymous users could not read orders, execute the order RPC, or use the private schema.
 - A customer session could see only its own profile and could not promote its role to admin.
 - The admin session passed the private admin predicate and could read both profiles.
@@ -45,7 +45,7 @@ Four sample products are currently seeded in the connected Supabase project: a b
 
 Demo products are visibly labeled in the storefront, cart, checkout, customer order history, and admin order list. An order containing any demo product is stored with `orders.is_demo=true`. The admin summary excludes demo orders from real-order and sales totals and reports them separately.
 
-The three demo migrations are committed under `supabase/migrations/`:
+The three demo migrations are applied to the connected Supabase project and committed under `supabase/migrations/`:
 - `20261206210348_add_demo_product_and_order_markers.sql`
 - `20261206210544_seed_demo_handbag_products.sql`
 - `20261206211413_refresh_demo_stock_images.sql`
@@ -56,7 +56,7 @@ Pexels stock photos are allowed on websites and e-commerce shops under the [Pexe
 - Complete an end-to-end browser test with real customer/admin accounts, including email delivery, confirmation links/OTP, password reset, image upload, cart/checkout, and order status updates.
 - Verify SMTP and the sender domain with Resend.
 - Enable leaked-password protection in Supabase Auth.
-- Add the real catalog and review product/category content and imagery.
+- Replace the four demo products and Pexels images with the real catalog and review product/category content and imagery. Demo orders are explicitly marked and excluded from the admin sales totals.
 - Online card payments, payment-provider verification/webhooks, and transactional order emails are not implemented.
 - Review backups, monitoring, and final GitHub Pages deployment settings.
 
