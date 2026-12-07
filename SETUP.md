@@ -10,11 +10,7 @@
 - Cash on delivery only. Online payment remains intentionally disabled.
 
 ## Supabase migration status
-The migrations `20261206203715_secure_store_foundation_bilingual` and `20261206205508_seed_bilingual_store_categories` have both been applied to the connected Supabase project and are recorded in its migration history.
-
-Their matching repository files are:
-- `supabase/migrations/20261206203715_secure_store_foundation_bilingual.sql`
-- `supabase/migrations/20261206205508_seed_bilingual_store_categories.sql`
+All six migrations listed below have been applied to the connected Supabase project and are recorded in its migration history. Their matching SQL files are committed under `supabase/migrations/`.
 
 Do not run the older migration filenames from earlier drafts. The migration preserves existing products, categories, and profiles, adds Arabic catalog fields, orders/order items, stock/discount fields, a private admin predicate, Auth profile triggers, RLS policies, product image storage policy, and the locale-aware order RPC.
 
@@ -53,7 +49,6 @@ The demo catalog and photo-refresh migrations are applied to the connected Supab
 - `20261206210544_seed_demo_handbag_products.sql`
 - `20261206211413_refresh_demo_stock_images.sql`
 - `20261206212721_use_verified_pexels_tote_and_crossbody_photos.sql`
-- `20261206212721_use_verified_pexels_tote_and_crossbody_photos.sql`
 
 Pexels stock photos are allowed on websites and e-commerce shops under the [Pexels license](https://www.pexels.com/license/), but these sample photos are not photos of actual inventory. Replace them with the real product photos before launch.
 
@@ -66,4 +61,4 @@ Pexels stock photos are allowed on websites and e-commerce shops under the [Pexe
 - Review backups, monitoring, and final GitHub Pages deployment settings.
 
 ## Release status
-This is still a draft review branch. It is a separate review branch and has not been merged or deployed. All six Supabase migrations are applied. The static validation workflow passes; full browser and SMTP end-to-end checks remain outstanding.
+This remains a Draft pull request and has not been merged into `main`. A separate Vercel project (`my-brand-closet-preview`) has a ready, isolated deployment of the five storefront pages from `feature/secure-store-foundation`. It is not connected to the repository for automatic deployments and has no production custom domain. The main GitHub Pages site remains unchanged. The Vercel deployment is protected by the team's access settings; use the temporary share link supplied for review. All six Supabase migrations are applied. The static validation workflow passes and HTTP checks returned 200 for the storefront, account, admin, and checkout routes; full interactive browser and SMTP end-to-end checks remain outstanding.
