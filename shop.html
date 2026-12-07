@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>My Brand Closet | Luxury Handbags</title>
+<script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./store-config.js"></script>
+<style>
+:root{--ink:#302820;--muted:#8b8178;--cream:#f4efe8;--beige:#e8ddd0;--gold:#ad8b63;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#fff;font-family:Arial,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.top{background:var(--ink);color:white;text-align:center;padding:9px;font-size:11px;letter-spacing:2px}
+header{height:78px;padding:0 5%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #eee;gap:15px}
+.logo{font-family:Georgia,serif;font-size:27px;letter-spacing:5px}
+.nav{display:flex;align-items:center;gap:20px}
+.nav button,.nav select{background:none;border:0;color:var(--ink);font-size:13px}
+.nav select{max-width:130px}
+.actions{display:flex;gap:15px;align-items:center}
+.search{padding:12px 15px;border:1px solid #e7e1da;width:210px}
+.hero{background:var(--cream);min-height:470px;padding:55px 9%;display:flex;align-items:center;justify-content:space-between;gap:30px;overflow:hidden}
+.hero h1{font:normal clamp(42px,6vw,72px)/1.08 Georgia,serif;margin:20px 0}
+.hero p{color:var(--muted);line-height:1.8}
+.eyebrow{font-size:11px;letter-spacing:4px;color:var(--gold)}
+.primary{background:var(--ink);color:white;border:0;padding:16px 27px;letter-spacing:2px;margin-top:15px}
+.hero-art{width:300px;height:300px;display:grid;place-items:center;perspective:900px}
+.hero-bag{font-size:180px;filter:drop-shadow(0 30px 18px #76604c44);animation:float 4s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-20px) rotate(8deg)}}
+.categories{text-align:center;padding:55px 5% 10px}
+.categories h2,.section-title{font:normal 34px Georgia,serif}
+.category-list{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.category-list button{border:1px solid #ddd4ca;background:white;padding:12px 20px}
+.category-list button.active{background:var(--ink);color:white}
+.section{padding:45px 6%}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:25px}
+.card{position:relative;cursor:pointer}
+.photo{height:290px;background:var(--cream);display:grid;place-items:center;overflow:hidden}
+.photo span{font-size:110px;transition:transform .5s;filter:drop-shadow(0 20px 15px #806c5740)}
+.card:hover .photo span{transform:scale(1.12) rotate(-5deg)}
+.discount-pill{display:inline-block;margin-top:8px;padding:5px 8px;background:#efe4d6;color:#805b36;font-size:11px;letter-spacing:1px}.old-price{text-decoration:line-through;color:#9b948d;margin-right:7px}.stock-note{color:#8b8178;font-size:12px;margin-top:7px}.demo-tag{display:inline-block;padding:5px 9px;border-radius:20px;background:#fff0d8;color:#80511d;font-size:10px;font-weight:700;letter-spacing:1px;margin:6px 5px 6px 0}.demo-notice{margin:10px 0;padding:12px;border:1px dashed #c99b5e;background:#fff9ef;color:#80511d;font-size:12px;line-height:1.6}
+.heart{position:absolute;right:13px;top:13px;background:white;border:0;border-radius:50%;width:39px;height:39px;font-size:21px}
+.card h3{font:normal 19px Georgia,serif;margin:15px 0 7px}
+.price{color:var(--gold);font-size:14px}
+.card-actions{display:flex;gap:8px;margin-top:12px}
+.card-actions button{padding:11px;flex:1;border:1px solid var(--ink);background:white;font-size:11px}
+.card-actions button:first-child{background:var(--ink);color:white}
+footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-spacing:4px;margin-top:40px}
+.overlay{position:fixed;inset:0;background:#0008;z-index:30;display:none;align-items:center;justify-content:center;padding:15px}
+.overlay.show{display:flex}
+.panel{background:white;width:min(900px,100%);max-height:90vh;overflow:auto;padding:25px;position:relative}
+.close{position:absolute;right:17px;top:12px;border:0;background:none;font-size:30px;z-index:2}
+.detail{display:grid;grid-template-columns:1fr 1fr;gap:25px;align-items:center;padding-top:25px}
+.viewer{height:360px;background:var(--cream);display:grid;place-items:center;overflow:hidden;touch-action:pan-y;cursor:grab}
+.viewer:active{cursor:grabbing}
+.hint{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+.detail h2{font:normal 35px Georgia,serif}
+.detail p{line-height:1.8;color:var(--muted)}
+.detail-price{font-size:22px;color:var(--gold)}
+.detail button{width:100%}
+.drawer{position:fixed;right:0;top:0;height:100%;width:min(410px,100%);background:white;z-index:40;transform:translateX(110%);transition:.3s;padding:25px;overflow:auto;box-shadow:-5px 0 30px #0001}
+.drawer.open{transform:translateX(0)}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee}
+.drawer-head h2{font:normal 27px Georgia,serif}
+.cart-row{display:flex;gap:15px;padding:17px 0;border-bottom:1px solid #eee;align-items:center}
+.cart-icon{width:75px;height:75px;background:var(--cream);display:grid;place-items:center;font-size:38px}
+.cart-row button{border:0;background:none;color:#9a5c50}
+.total{display:flex;justify-content:space-between;font-size:19px;margin-top:25px}
+.empty{padding:35px 0;color:var(--muted);text-align:center}
+.filters{display:flex;gap:10px;flex-wrap:wrap}
+.filters input,.filters select{padding:11px;border:1px solid #ddd;background:white;max-width:100%}
+@media(max-width:700px){
+ header{height:auto;min-height:75px;flex-wrap:wrap;padding:15px 4%}
+ .logo{font-size:21px}
+ .nav{gap:10px}
+ .search{width:100%}
+ .hero{flex-direction:column;text-align:center;padding:45px 7%}
+ .hero-art{height:200px}
+ .hero-bag{font-size:130px}
+ .products{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+ .photo{height:190px}
+ .photo span{font-size:75px}
+ .detail{grid-template-columns:1fr}
+ .viewer{height:300px}
+}
+@media(max-width:390px){.products{grid-template-columns:1fr}}
+</style>
+
+</head>
+<body>
+
+<div class="top" id="announcement">COMPLIMENTARY STYLE · NEW COLLECTION</div>
+
+<header>
+ <div class="logo">My Brand Closet</div>
+ <div class="nav">
+  <select id="language" aria-label="Language" onchange="setLanguage(this.value)">
+   <option value="en">Language · English</option>
+   <option value="ar">العربية</option>
+   <option value="fr">Français</option>
+   <option value="es">Español</option>
+   <option value="de">Deutsch</option>
+   <option value="it">Italiano</option>
+   <option value="tr">Türkçe</option>
+   <option value="zh">中文</option>
+   <option value="ja">日本語</option>
+   <option value="ko">한국어</option>
+   <option value="hi">हिन्दी</option>
+   <option value="pt">Português</option>
+   <option value="ru">Русский</option>
+   <option value="nl">Nederlands</option>
+   <option value="el">Ελληνικά</option>
+   <option value="sv">Svenska</option>
+   <option value="th">ไทย</option>
+   <option value="id">Bahasa Indonesia</option>
+   <option value="pl">Polski</option>
+   <option value="uk">Українська</option>
+  </select>
+  <select id="currency" onchange="renderProducts()">
+   <option value="JOD">JOD</option>
+   <option value="USD">USD</option>
+  </select>
+  <div class="actions">
+   <a href="./account.html" style="color:inherit;text-decoration:none;font-size:13px">My Account</a>
+   <button onclick="openDrawer('wishlist')">♡ <span id="wishCount">0</span></button>
+   <button onclick="openDrawer('cart')">♧ <span id="cartCount">0</span></button>
+  </div>
+ </div>
+</header>
+
+<section class="hero">
+ <div>
+  <div class="eyebrow" id="eyebrow">THE ART OF ELEGANCE</div>
+  <h1 id="heroTitle">Carry Your<br>Own Story.</h1>
+  <p id="heroText">Discover timeless handbags crafted for<br>the moments that matter.</p>
+  <button class="primary" onclick="document.getElementById('collection').scrollIntoView({behavior:'smooth'})" id="shopButton">EXPLORE COLLECTION</button>
+ </div>
+ <div class="hero-art"><div class="hero-bag">👜</div></div>
+</section>
+
+<section class="categories">
+ <div class="eyebrow">DISCOVER YOUR STYLE</div>
+ <h2 id="categoryTitle">Shop by Category</h2>
+ 
+<div class="category-list" id="categoryList">
+  <button class="active" data-category="All" onclick="filterCategory('All',this)">All</button>
+  <button data-category="Shoulder" onclick="filterCategory('Shoulder',this)">Shoulder</button>
+  <button data-category="Tote" onclick="filterCategory('Tote',this)">Tote</button>
+  <button data-category="Crossbody" onclick="filterCategory('Crossbody',this)">Crossbody</button>
+  <button data-category="Mini" onclick="filterCategory('Mini',this)">Mini Bags</button>
+</div>
+
+</section>
+
+<section class="section" id="collection">
+ <div class="section-head">
+  <h2 class="section-title" id="collectionTitle">Our Collection</h2>
+  <div class="filters">
+   <input id="search" placeholder="Search handbags..." oninput="renderProducts()">
+   <select id="sort" onchange="renderProducts()">
+    <option value="featured">Featured</option>
+    <option value="low">Price: low to high</option>
+    <option value="high">Price: high to low</option>
+    <option value="name">Name</option>
+   </select>
+  </div>
+ </div>
+ <div class="products" id="products"></div>
+</section>
+
+<footer>My Brand Closet · TIMELESS ELEGANCE</footer>
+
+<div class="overlay" id="modal" onclick="if(event.target===this)closeModal()">
+ <div class="panel">
+  <button class="close" onclick="closeModal()">×</button>
+  <div class="detail" id="detailContent"></div>
+ </div>
+</div>
+
+<div class="drawer" id="drawer">
+ <div class="drawer-head">
+  <h2 id="drawerTitle">Your Bag</h2>
+  <button class="close" onclick="closeDrawer()">×</button>
+ </div>
+ <div id="drawerContent"></div>
+</div>
+
+<script>
+let products=[];
+
+let cart=[];try{cart=JSON.parse(sessionStorage.getItem("mbc_cart")||"[]")}catch{cart=[]}let wishlist=[],category="All",activeProduct=null;
+let lang=localStorage.getItem("mbc_language")||"en";
+
+const translations = {
+en:{
+ hero:"Carry Your<br>Own Story.",
+ text:"Discover timeless handbags crafted for<br>the moments that matter.",
+ shop:"EXPLORE COLLECTION", collection:"Our Collection",
+ search:"Search handbags...", add:"ADD TO BAG",
+ details:"VIEW DETAILS", bag:"Your Bag", wish:"Your Wishlist",
+ empty:"Your collection is waiting for you.", total:"Total",
+ announcement:"COMPLIMENTARY STYLE · NEW COLLECTION",
+ discover:"DISCOVER YOUR STYLE", categoryTitle:"Shop by Category",
+ all:"All", shoulder:"Shoulder Bags", tote:"Tote Bags",
+ crossbody:"Crossbody Bags", mini:"Mini Bags",
+ remove:"Remove", checkout:"CHECKOUT",
+ color:"Color", category:"Category",
+ description:"Designed with timeless elegance. A refined silhouette for everyday sophistication.",
+ noProducts:"No products found.", featured:"Featured",
+ low:"Price: low to high", high:"Price: high to low", name:"Name",
+ footer:"My Brand Closet · TIMELESS ELEGANCE"
+},
+ar:{
+ hero:"احملي<br>حكايتكِ بأناقة.",
+ text:"اكتشفي حقائب خالدة صُممت للحظاتكِ المميزة.",
+ shop:"اكتشفي المجموعة", collection:"مجموعتنا",
+ search:"ابحثي عن حقيبة...", add:"أضيفي إلى السلة",
+ details:"عرض التفاصيل", bag:"حقيبة التسوق", wish:"المفضلة",
+ empty:"قائمتك فارغة حاليًا.", total:"المجموع",
+ announcement:"أناقة استثنائية · المجموعة الجديدة",
+ discover:"اكتشفي أسلوبك", categoryTitle:"تسوقي حسب الفئة",
+ all:"الكل", shoulder:"حقائب كتف", tote:"حقائب كبيرة",
+ crossbody:"حقائب كروس", mini:"حقائب صغيرة",
+ remove:"إزالة", checkout:"إتمام الشراء",
+ color:"اللون", category:"الفئة",
+ description:"تصميم أنيق وخالد يناسب إطلالتك اليومية.",
+ noProducts:"لم يتم العثور على منتجات.", featured:"المميزة",
+ low:"السعر: من الأقل للأعلى", high:"السعر: من الأعلى للأقل", name:"الاسم",
+ footer:"My Brand Closet · أناقة خالدة"
+},
+fr:{
+ hero:"Portez votre<br>histoire.",text:"Découvrez des sacs intemporels.",
+ shop:"DÉCOUVRIR",collection:"Notre collection",
+ search:"Rechercher un sac...",add:"AJOUTER AU PANIER",
+ details:"VOIR LES DÉTAILS",bag:"Votre panier",wish:"Favoris",
+ empty:"Votre liste est vide.",total:"Total",
+ announcement:"NOUVELLE COLLECTION",discover:"Découvrez votre style",
+ categoryTitle:"Acheter par catégorie",all:"Tout",
+ shoulder:"Sacs à épaule",tote:"Sacs cabas",
+ crossbody:"Sacs bandoulière",mini:"Petits sacs",
+ remove:"Supprimer",checkout:"COMMANDER",color:"Couleur",
+ category:"Catégorie",description:"Un design intemporel et élégant.",
+ noProducts:"Aucun produit trouvé.",featured:"En vedette",
+ low:"Prix croissant",high:"Prix décroissant",name:"Nom",
+ footer:"My Brand Closet · ÉLÉGANCE INTEMPORELLE"
+},
+es:{
+ hero:"Lleva tu<br>propia historia.",text:"Descubre bolsos atemporales.",
+ shop:"DESCUBRIR",collection:"Nuestra colección",
+ search:"Buscar bolsos...",add:"AÑADIR AL CARRITO",
+ details:"VER DETALLES",bag:"Tu bolsa",wish:"Favoritos",
+ empty:"Tu lista está vacía.",total:"Total",
+ announcement:"NUEVA COLECCIÓN",discover:"Descubre tu estilo",
+ categoryTitle:"Comprar por categoría",all:"Todos",
+ shoulder:"Bolsos de hombro",tote:"Bolsos grandes",
+ crossbody:"Bolsos cruzados",mini:"Bolsos pequeños",
+ remove:"Eliminar",checkout:"PAGAR",color:"Color",
+ category:"Categoría",description:"Diseño elegante y atemporal.",
+ noProducts:"No se encontraron productos.",featured:"Destacados",
+ low:"Precio: menor a mayor",high:"Precio: mayor a menor",name:"Nombre",
+ footer:"My Brand Closet · ELEGANCIA ATEMPORAL"
+},
+de:{
+ hero:"Trage deine<br>eigene Geschichte.",text:"Entdecke zeitlose Handtaschen.",
+ shop:"ENTDECKEN",collection:"Unsere Kollektion",
+ search:"Taschen suchen...",add:"IN DEN WARENKORB",
+ details:"DETAILS ANSEHEN",bag:"Deine Tasche",wish:"Wunschliste",
+ empty:"Deine Liste ist leer.",total:"Gesamt",
+ announcement:"NEUE KOLLEKTION",discover:"Entdecke deinen Stil",
+ categoryTitle:"Nach Kategorie einkaufen",all:"Alle",
+ shoulder:"Schultertaschen",tote:"Shopper",
+ crossbody:"Umhängetaschen",mini:"Mini-Taschen",
+ remove:"Entfernen",checkout:"ZUR KASSE",color:"Farbe",
+ category:"Kategorie",description:"Zeitloses und elegantes Design.",
+ noProducts:"Keine Produkte gefunden.",featured:"Empfohlen",
+ low:"Preis: aufsteigend",high:"Preis: absteigend",name:"Name",
+ footer:"My Brand Closet · ZEITLOSE ELEGANZ"
+},
+it:{
+ hero:"Porta la tua<br>storia.",text:"Scopri borse senza tempo.",
+ shop:"SCOPRI",collection:"La nostra collezione",
+ search:"Cerca borse...",add:"AGGIUNGI AL CARRELLO",
+ details:"VEDI DETTAGLI",bag:"La tua borsa",wish:"Preferiti",
+ empty:"La lista è vuota.",total:"Totale",
+ announcement:"NUOVA COLLEZIONE",discover:"Scopri il tuo stile",
+ categoryTitle:"Acquista per categoria",all:"Tutte",
+ shoulder:"Borse a spalla",tote:"Borse capienti",
+ crossbody:"Borse a tracolla",mini:"Mini borse",
+ remove:"Rimuovi",checkout:"ACQUISTA",color:"Colore",
+ category:"Categoria",description:"Design elegante e senza tempo.",
+ noProducts:"Nessun prodotto trovato.",featured:"In evidenza",
+ low:"Prezzo crescente",high:"Prezzo decrescente",name:"Nome",
+ footer:"My Brand Closet · ELEGANZA SENZA TEMPO"
+},
+tr:{
+ hero:"Kendi hikayeni<br>taşı.",text:"Zamansız çantaları keşfet.",
+ shop:"KOLEKSİYONU KEŞFET",collection:"Koleksiyonumuz",
+ search:"Çanta ara...",add:"SEPETE EKLE",
+ details:"DETAYLARI GÖR",bag:"Çantan",wish:"Favoriler",
+ empty:"Listen boş.",total:"Toplam",
+ announcement:"YENİ KOLEKSİYON",discover:"Tarzını keşfet",
+ categoryTitle:"Kategoriye göre alışveriş",all:"Tümü",
+ shoulder:"Omuz çantaları",tote:"Büyük çantalar",
+ crossbody:"Çapraz çantalar",mini:"Mini çantalar",
+ remove:"Kaldır",checkout:"ÖDEME",color:"Renk",
+ category:"Kategori",description:"Zamansız ve zarif tasarım.",
+ noProducts:"Ürün bulunamadı.",featured:"Öne çıkanlar",
+ low:"Artan fiyat",high:"Azalan fiyat",name:"İsim",
+ footer:"My Brand Closet · ZAMANSIZ ŞIKLIK"
+},
+zh:{
+ hero:"携带你的<br>独特故事。",text:"探索永恒经典手袋。",
+ shop:"探索系列",collection:"我们的系列",
+ search:"搜索手袋...",add:"加入购物袋",
+ details:"查看详情",bag:"购物袋",wish:"收藏",
+ empty:"列表为空。",total:"总计",
+ announcement:"全新系列",discover:"探索你的风格",
+ categoryTitle:"按类别选购",all:"全部",
+ shoulder:"单肩包",tote:"托特包",crossbody:"斜挎包",mini:"迷你包",
+ remove:"移除",checkout:"结账",color:"颜色",
+ category:"类别",description:"优雅经典的设计。",
+ noProducts:"没有找到商品。",featured:"精选",
+ low:"价格从低到高",high:"价格从高到低",name:"名称",
+ footer:"My Brand Closet · 永恒优雅"
+},
+ja:{
+ hero:"あなたらしい<br>物語を。",text:"時代を超えるバッグを。",
+ shop:"コレクションを見る",collection:"コレクション",
+ search:"バッグを検索...",add:"バッグに追加",
+ details:"詳細を見る",bag:"バッグ",wish:"お気に入り",
+ empty:"リストは空です。",total:"合計",
+ announcement:"新コレクション",discover:"あなたのスタイルを発見",
+ categoryTitle:"カテゴリーから選ぶ",all:"すべて",
+ shoulder:"ショルダーバッグ",tote:"トートバッグ",
+ crossbody:"クロスボディバッグ",mini:"ミニバッグ",
+ remove:"削除",checkout:"購入する",color:"色",
+ category:"カテゴリー",description:"時代を超える上品なデザイン。",
+ noProducts:"商品が見つかりません。",featured:"おすすめ",
+ low:"価格の安い順",high:"価格の高い順",name:"名前",
+ footer:"My Brand Closet · 時代を超えるエレガンス"
+},
+pt:{
+ hero:"Leve sua<br>própria história.",text:"Descubra bolsas atemporais.",
+ shop:"EXPLORAR",collection:"Nossa coleção",
+ search:"Buscar bolsas...",add:"ADICIONAR À SACOLA",
+ details:"VER DETALHES",bag:"Sua bolsa",wish:"Favoritos",
+ empty:"Sua lista está vazia.",total:"Total",
+ announcement:"NOVA COLEÇÃO",discover:"Descubra seu estilo",
+ categoryTitle:"Comprar por categoria",all:"Todos",
+ shoulder:"Bolsas de ombro",tote:"Bolsas grandes",
+ crossbody:"Bolsas transversais",mini:"Mini bolsas",
+ remove:"Remover",checkout:"FINALIZAR COMPRA",color:"Cor",
+ category:"Categoria",description:"Design elegante e atemporal.",
+ noProducts:"Nenhum produto encontrado.",featured:"Destaques",
+ low:"Menor preço",high:"Maior preço",name:"Nome",
+ footer:"My Brand Closet · ELEGÂNCIA ATEMPORAL"
+}
+};
+
+function t(key){
+ return (translations[lang]||translations.en)[key] || translations.en[key] || key;
+}
+
+
+function money(value){
+ const usd=document.getElementById("currency").value==="USD";
+ const amount = value && typeof value === "object"
+  ? Number(usd ? (value.priceUsd ?? value.price_usd ?? value.price ?? 0) : (value.price ?? value.price_jod ?? 0))
+  : Number(value);
+ return usd ? "$"+amount.toFixed(2) : amount.toFixed(2)+" JOD";
+}
+function escapeHtml(value){
+ return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function safeImageUrl(value){
+ try { const url = new URL(value); return ["https:","http:"].includes(url.protocol) ? url.href : ""; }
+ catch (_) { return ""; }
+}
+
+
+
+let currentDrawer = null;
+
+const extraTranslations = {
+ en:{
+  rotateHint:"Drag to rotate · Scroll or pinch to zoom",
+  addWish:"ADD TO WISHLIST"
+ },
+ ar:{
+  rotateHint:"اسحبي لتدوير الحقيبة · استخدمي التكبير للتقريب",
+  addWish:"أضيفي إلى المفضلة"
+ },
+ fr:{
+  rotateHint:"Faites glisser pour tourner · Pincez pour zoomer",
+  addWish:"AJOUTER AUX FAVORIS"
+ },
+ es:{
+  rotateHint:"Arrastra para girar · Desliza para ampliar",
+  addWish:"AÑADIR A FAVORITOS"
+ },
+ de:{
+  rotateHint:"Ziehen zum Drehen · Scrollen zum Zoomen",
+  addWish:"ZUR WUNSCHLISTE"
+ },
+ it:{
+  rotateHint:"Trascina per ruotare · Scorri per ingrandire",
+  addWish:"AGGIUNGI AI PREFERITI"
+ },
+ tr:{
+  rotateHint:"Döndürmek için sürükle · Yakınlaştırmak için kaydır",
+  addWish:"FAVORİLERE EKLE"
+ },
+ zh:{
+  rotateHint:"拖动旋转 · 滚动或捏合缩放",
+  addWish:"加入收藏"
+ },
+ ja:{
+  rotateHint:"ドラッグして回転 · スクロールして拡大",
+  addWish:"お気に入りに追加"
+ },
+ pt:{
+  rotateHint:"Arraste para girar · Deslize para ampliar",
+  addWish:"ADICIONAR AOS FAVORITOS"
+ }
+};
+
+function extra(key){
+ return (extraTranslations[lang]||extraTranslations.en)[key];
+}
+
+function setLanguage(value){
+ lang=translations[value]?value:"en";
+ localStorage.setItem("mbc_language",lang);
+ document.getElementById("language").value=lang;
+
+ document.documentElement.lang=value;
+ document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+
+ document.getElementById("heroTitle").innerHTML=t("hero");
+ document.getElementById("heroText").innerHTML=t("text");
+ document.getElementById("shopButton").textContent=t("shop");
+ document.getElementById("collectionTitle").textContent=t("collection");
+ document.getElementById("search").placeholder=t("search");
+ document.getElementById("announcement").textContent=t("announcement");
+
+ const discover=document.getElementById("discoverLabel");
+ if(discover) discover.textContent=t("discover");
+
+ const categoryTitle=document.getElementById("categoryTitle");
+ if(categoryTitle) categoryTitle.textContent=t("categoryTitle");
+
+ const footer=document.querySelector("footer");
+ if(footer) footer.textContent=t("footer");
+
+ document.querySelectorAll("#categoryList button").forEach(button=>{
+  button.textContent=t(button.dataset.category.toLowerCase());
+ });
+
+ const sort=document.getElementById("sort");
+ if(sort){
+  sort.options[0].text=t("featured");
+  sort.options[1].text=t("low");
+  sort.options[2].text=t("high");
+  sort.options[3].text=t("name");
+ }
+
+ loadStoreProducts().then(()=>{
+  if(activeProduct && document.getElementById("modal").classList.contains("show")) openProduct(activeProduct.id);
+  if(currentDrawer) openDrawer(currentDrawer);
+ });
+}
+
+// Search in multiple languages
+const searchWords={
+ All:["all","الكل","todos","tous","alle","tümü","全部","すべて"],
+
+ Shoulder:[
+  "shoulder","shoulder bag","shoulder bags",
+  "حقيبة كتف","حقائب كتف","كتف",
+  "sac à épaule","sacs à épaule",
+  "bolso de hombro","bolsos de hombro",
+  "schultertasche","schultertaschen",
+  "omuz çantası","omuz çantaları",
+  "ショルダーバッグ"
+ ],
+
+ Tote:[
+  "tote","tote bag","tote bags",
+  "حقيبة كبيرة","حقائب كبيرة","حقيبة يد كبيرة",
+  "sac cabas","sacs cabas",
+  "bolso grande","bolsos grandes",
+  "shopper","shopper tasche",
+  "トートバッグ"
+ ],
+
+ Crossbody:[
+  "crossbody","cross body","crossbody bag",
+  "حقيبة كروس","حقائب كروس","كروس","حقيبة متقاطعة",
+  "sac bandoulière","sacs bandoulière",
+  "bolso cruzado","bolsos cruzados",
+  "umhängetasche","umhängetaschen",
+  "斜挎包"
+ ],
+
+ Mini:[
+  "mini","mini bag","mini bags",
+  "حقيبة صغيرة","حقائب صغيرة","حقيبة ميني","ميني",
+  "petit sac","petits sacs",
+  "bolso pequeño","bolsos pequeños",
+  "mini tasche","mini taschen",
+  "ミニバッグ"
+ ]
+};
+
+function normalizeText(value){
+ return String(value||"")
+  .toLowerCase()
+  .normalize("NFD")
+  .replace(/[\u0300-\u036f]/g,"")
+  .replace(/[أإآ]/g,"ا")
+  .replace(/ى/g,"ي")
+  .replace(/[ًٌٍَُِّْـ]/g,"")
+  .trim();
+}
+
+function matchesSearch(product,query){
+ if(!query) return true;
+
+ const q=normalizeText(query);
+
+ if(
+  normalizeText(product.name).includes(q) ||
+  normalizeText(product.category).includes(q) ||
+  normalizeText(product.color).includes(q)
+ ){
+  return true;
+ }
+
+ return Object.entries(searchWords).some(([category,words])=>{
+  if(product.category!==category) return false;
+
+  return words.some(word=>{
+   const normalized=normalizeText(word);
+   return normalized.includes(q)||q.includes(normalized);
+  });
+ });
+}
+
+function categoryLabel(value){
+ return t(value.toLowerCase());
+}
+function renderProducts(){
+ const usd=document.getElementById("currency").value==="USD";
+ products.forEach(p=>p.price=Number(usd?p.price_usd:p.price_jod)||0);
+ const query=document.getElementById("search").value;
+ let list=products.filter(p=>(category==="All"||p.category===category)&&matchesSearch(p,query));
+ const sort=document.getElementById("sort").value;
+ if(sort==="low")list.sort((a,b)=>a.price-b.price);
+ if(sort==="high")list.sort((a,b)=>b.price-a.price);
+ if(sort==="name")list.sort((a,b)=>a.name.localeCompare(b.name));
+ document.getElementById("products").innerHTML=list.map(p=>{
+  const img=safeImageUrl(p.image_url);
+  const photo=img?'<img src="'+escapeHtml(img)+'" alt="'+escapeHtml(p.name)+'" style="width:100%;height:100%;object-fit:cover">':p.icon;
+  const old=Number(p.discount_percent)>0?'<div class="old-price">'+money({price:p.base_price_jod,priceUsd:p.base_price_usd})+'</div>':'';
+  return `
+  <article class="card">
+   <button class="heart" onclick="toggleWish(event,'${p.id}')">${wishlist.includes(p.id)?"♥":"♡"}</button>
+   <div class="photo" onclick="openProduct('${p.id}')"><span>${photo}</span></div>
+   <h3 onclick="openProduct('${p.id}')">${escapeHtml(p.name)}</h3>
+   ${p.is_demo?'<span class="demo-tag">DEMO SAMPLE · NOT REAL STOCK</span>':""}
+   <div class="price">${money(p)}</div>
+   ${old}${Number(p.discount_percent)>0?'<div class="discount-pill">'+Number(p.discount_percent)+'% OFF</div>':''}
+   <div class="stock-note">${Number(p.stock)>0?Number(p.stock)+" in stock":"Out of stock"}</div>
+   <div class="card-actions">
+    <button ${Number(p.stock)>0?"":"disabled"} onclick="addCart('${p.id}')">${t("add")}</button>
+    <button onclick="openProduct('${p.id}')">${t("details")}</button>
+   </div>
+  </article>`;
+ }).join("")||`<p>${t("noProducts")}</p>`;
+ document.getElementById("cartCount").textContent=cart.reduce((sum,x)=>sum+x.qty,0);
+ document.getElementById("wishCount").textContent=wishlist.length;
+}
+
+function filterCategory(value,button){
+ category=value;
+
+ document.querySelectorAll(".category-list button").forEach(b=>{
+  b.classList.remove("active");
+ });
+
+ button.classList.add("active");
+ renderProducts();
+}
+
+function toggleWish(e,id){
+ if(e)e.stopPropagation();
+ if(!products.some(p=>p.id===id))return;
+ wishlist=wishlist.includes(id)?wishlist.filter(x=>x!==id):[...wishlist,id];
+ localStorage.setItem("mbc_wishlist",JSON.stringify(wishlist));
+ renderProducts();
+ if(currentDrawer==="wishlist")openDrawer("wishlist");
+}
+
+function addCart(id){
+ const product=products.find(p=>p.id===id);
+ if(!product){alert("This product is no longer available.");return;}
+ const maxStock=Math.max(0,Number(product.stock)||0);
+ const found=cart.find(x=>x.id===id);
+ if(maxStock<1 || (found?found.qty:0)>=maxStock){alert("This item is currently out of stock or the available quantity is in your bag.");return;}
+ if(found) found.qty++;
+ else cart.push({id,qty:1});
+ sessionStorage.setItem("mbc_cart",JSON.stringify(cart));
+ renderProducts();
+ if(currentDrawer==="cart")openDrawer("cart");
+}
+
+function openProduct(id){
+ activeProduct=products.find(p=>p.id===id);
+ if(!activeProduct)return;
+ const photo=safeImageUrl(activeProduct.image_url);
+ const image=photo
+  ?'<img src="'+escapeHtml(photo)+'" alt="'+escapeHtml(activeProduct.name)+'" style="width:100%;height:100%;object-fit:contain;background:#f4efe8">'
+  :'<div style="font-size:160px;display:grid;place-items:center;height:100%;background:#f4efe8">👜</div>';
+ const discount=Number(activeProduct.discount_percent)||0;
+ const oldPrice=discount>0
+  ?'<div class="old-price">'+money({price:activeProduct.base_price_jod,priceUsd:activeProduct.base_price_usd})+'</div>'
+  :'';
+ document.getElementById("detailContent").innerHTML=`
+  <div>
+   <div class="viewer" style="height:420px;background:#f4efe8;overflow:hidden">${image}</div>
+  </div>
+  <div>
+   <div class="eyebrow">My Brand Closet · EXCLUSIVE</div>
+   ${activeProduct.is_demo?'<span class="demo-tag">DEMO SAMPLE · NOT FOR REAL SALE</span>':""}
+   <h2>${escapeHtml(activeProduct.name)}</h2>
+   <div class="detail-price">${money(activeProduct)}</div>
+   ${discount>0?`<div class="discount-pill">${discount}% OFF</div>`:""}
+   ${oldPrice}
+   <p>${escapeHtml(activeProduct.description || t("description"))}</p>
+   ${activeProduct.color?`<p><b>${t("color")}:</b> ${escapeHtml(activeProduct.color)}</p>`:""}
+   <p><b>${t("category")}:</b> ${escapeHtml(categoryLabel(activeProduct.category))}</p>
+   <p class="stock-note">${Number(activeProduct.stock)>0?Number(activeProduct.stock)+" in stock":"Currently out of stock"}</p>
+   <button class="primary" ${Number(activeProduct.stock)>0?"":"disabled"} onclick="addCart('${activeProduct.id}');closeModal()">
+    ${t("add")}
+   </button>
+   <button class="primary" style="background:white;color:#302820;border:1px solid;margin-top:10px"
+    onclick="toggleWish(null,'${activeProduct.id}');openProduct('${activeProduct.id}')">
+    ♡ ${extra("addWish")}
+   </button>
+  </div>
+ `;
+ document.getElementById("modal").classList.add("show");
+}
+
+function closeModal(){
+ document.getElementById("modal").classList.remove("show");
+}
+
+function openDrawer(type){
+ currentDrawer=type;
+ const drawer=document.getElementById("drawer");
+ drawer.classList.add("open");
+ document.getElementById("drawerTitle").textContent=type==="cart"?t("bag"):t("wish");
+ const items=type==="cart"
+  ?cart.map(x=>{const p=products.find(p=>p.id===x.id);return p?{...p,qty:x.qty}:null;}).filter(Boolean)
+  :wishlist.map(id=>{const p=products.find(p=>p.id===id);return p?{...p,qty:1}:null;}).filter(Boolean);
+ let html=items.length?items.map(p=>`
+  <div class="cart-row">
+   <div class="cart-icon">${p.image_url?'<img src="'+escapeHtml(safeImageUrl(p.image_url))+'" alt="" style="width:64px;height:64px;object-fit:cover">':p.icon}</div>
+   <div style="flex:1">
+    <b>${escapeHtml(p.name)}</b>
+    ${p.is_demo?'<span class="demo-tag">DEMO</span>':""}
+    <p>${money(p)} ${p.qty>1?" × "+p.qty:""}</p>
+    <button onclick="${type==="cart"?`removeCart('${p.id}')`:`toggleWish(null,'${p.id}');openDrawer('wishlist')`}">${t("remove")}</button>
+   </div>
+  </div>
+ `).join(""):`<div class="empty">${t("empty")}</div>`;
+ if(type==="cart"&&items.length){
+  const total={price:items.reduce((sum,p)=>sum+p.price*p.qty,0),priceUsd:items.reduce((sum,p)=>sum+Number(p.priceUsd??p.price)*p.qty,0)};
+  html+=`
+   <div class="total"><span>${t("total")}</span><b>${money(total)}</b></div>
+   <button class="primary" style="width:100%" onclick="sessionStorage.setItem('mbc_cart',JSON.stringify(cart));location.href='./checkout.html'">${t("checkout")}</button>
+  `;
+ }
+ document.getElementById("drawerContent").innerHTML=html;
+}
+
+function removeCart(id){
+ cart=cart.filter(x=>x.id!==id);
+ sessionStorage.setItem("mbc_cart",JSON.stringify(cart));
+ renderProducts();
+ openDrawer("cart");
+}
+
+function closeDrawer(){
+ document.getElementById("drawer").classList.remove("open");
+ currentDrawer=null;
+}
+
+renderProducts();
+
+const storeDb=window.supabase.createClient(STORE_CONFIG.supabaseUrl,STORE_CONFIG.supabasePublishableKey);
+async function loadStoreProducts(){
+ const result=await storeDb.from("products")
+  .select("id,name,name_ar,description,description_ar,price_jod,price_usd,discount_percent,stock,image_url,category_id,is_active,is_demo")
+  .eq("is_active",true).order("created_at",{ascending:false});
+ if(result.error){document.getElementById("products").textContent="Unable to load products right now. Please try again later.";return;}
+ const cats=await storeDb.from("categories").select("id,name,name_ar").eq("is_active",true);
+ const names=new Map((cats.data||[]).map(c=>[c.id,lang==="ar"?(c.name_ar||c.name):c.name]));
+ products=(result.data||[]).map(p=>{
+  const categoryName=(names.get(p.category_id)||"Other");
+  const n=String(categoryName).toLowerCase();
+  const c=n.includes("shoulder")||n.includes("كتف")?"Shoulder":
+   n.includes("tote")||n.includes("كبيرة")?"Tote":
+   n.includes("cross")||n.includes("كروس")?"Crossbody":
+   n.includes("mini")||n.includes("صغيرة")?"Mini":"All";
+  const discount=Math.max(0,Math.min(100,Number(p.discount_percent)||0));
+  const baseJod=Number(p.price_jod)||0,baseUsd=Number(p.price_usd)||0;
+  return {...p,name_en:p.name,description_en:p.description,name:lang==="ar"?(p.name_ar||p.name):p.name,description:lang==="ar"?(p.description_ar||p.description):p.description,category:c,color:"",icon:"👜",discount_percent:discount,
+   base_price_jod:baseJod,base_price_usd:baseUsd,
+   price_jod:Math.round((baseJod*(1-discount/100)+Number.EPSILON)*100)/100,
+   price_usd:Math.round((baseUsd*(1-discount/100)+Number.EPSILON)*100)/100,
+   price:Math.round((baseJod*(1-discount/100)+Number.EPSILON)*100)/100,
+   priceUsd:Math.round((baseUsd*(1-discount/100)+Number.EPSILON)*100)/100};
+ });
+ const savedWish=JSON.parse(localStorage.getItem("mbc_wishlist")||"[]");
+ if(Array.isArray(savedWish))wishlist=savedWish.filter(id=>products.some(p=>p.id===id));
+ renderProducts();
+}
+
+const initialLanguage=lang;
+setLanguage(initialLanguage);
+
+</script>
+
+</body>
+</html>
