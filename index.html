@@ -88,7 +88,7 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
 }
 @media(max-width:390px){.products{grid-template-columns:1fr}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 </head>
 <body>
 
@@ -364,10 +364,6 @@ function t(key){
  return (translations[lang]||translations.en)[key] || translations.en[key] || key;
 }
 
-
-function t(key){
- return (translations[lang]||translations.en)[key]||translations.en[key]||key;
-}
 
 function money(value){
  const usd=document.getElementById("currency").value==="USD";
