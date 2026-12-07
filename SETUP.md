@@ -7,7 +7,7 @@
 - Checkout requires a confirmed signed-in account and sends product IDs, quantities, selected currency, and locale to a server-side RPC.
 - The database calculates discounted prices, validates stock and customer details, writes order snapshots (including the chosen Arabic or English product name), and decrements stock within the order transaction.
 - Admin dashboard supports products, Arabic/English product details, categories, discounts, image upload, stock, customers, order details/status, and a basic sales summary.
-- Cash on delivery only. Online payment remains intentionally disabled.
+- Cash on delivery only. Checkout presents this as the sole available payment method. Online card payments are intentionally deferred to a later phase and are not required for the initial cash-on-delivery launch.
 
 ## Supabase migration status
 All six migrations listed below have been applied to the connected Supabase project and are recorded in its migration history. Their matching SQL files are committed under `supabase/migrations/`.
@@ -57,7 +57,7 @@ Pexels stock photos are allowed on websites and e-commerce shops under the [Pexe
 - Verify SMTP and the sender domain with Resend.
 - Enable leaked-password protection in Supabase Auth.
 - Replace the four demo products and Pexels images with the real catalog and review product/category content and imagery. Demo orders are explicitly marked and excluded from the admin sales totals.
-- Online card payments, payment-provider verification/webhooks, and transactional order emails are not implemented.
+- Transactional order emails are not implemented yet. Online card payments and provider webhooks are deferred to a later phase by product decision, not an initial-launch blocker.
 - Review backups, monitoring, and final GitHub Pages deployment settings.
 
 ## Release status
