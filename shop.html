@@ -8,6 +8,20 @@
 <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./store-config.js"></script>
+<script>
+document.documentElement.classList.add("preview-locked");
+(async function(){
+ try {
+  const previewDb=window.supabase.createClient(STORE_CONFIG.supabaseUrl,STORE_CONFIG.supabasePublishableKey);
+  const {data:{user},error}=await previewDb.auth.getUser();
+  if(error||!user){location.replace("./");return;}
+  const {data:profile,error:profileError}=await previewDb.from("profiles").select("role").eq("id",user.id).single();
+  if(profileError||profile?.role!=="admin"){location.replace("./");return;}
+  document.documentElement.classList.remove("preview-locked");
+ } catch (_) { location.replace("./"); }
+})();
+</script>
+<style>html.preview-locked body{visibility:hidden!important}</style>
 <style>
 :root{--ink:#302820;--muted:#8b8178;--cream:#f4efe8;--beige:#e8ddd0;--gold:#ad8b63;--white:#fff}
 *{box-sizing:border-box}
