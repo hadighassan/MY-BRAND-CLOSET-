@@ -6,11 +6,11 @@
 - Customer signup, email confirmation (confirmation link or six-digit code, depending on the Supabase email template), sign-in, password recovery, and order history.
 - Checkout requires a confirmed signed-in account and sends product IDs, quantities, selected currency, and locale to a server-side RPC.
 - The database calculates discounted prices, validates stock and customer details, writes order snapshots (including the chosen Arabic or English product name), and decrements stock within the order transaction.
-- Admin dashboard supports products, Arabic/English product details, categories, discounts, image upload, stock, customers, order details/status, and a basic sales summary.
+- Admin dashboard supports products, Arabic/English product details, brand, model, unique SKU/reference, English/Arabic color, manually maintained rating average/count, categories, discounts, image upload, stock, customers, order details/status, and a basic sales summary.
 - Cash on delivery only. Checkout presents this as the sole available payment method. Online card payments are intentionally deferred to a later phase and are not required for the initial cash-on-delivery launch.
 
 ## Supabase migration status
-All six migrations listed below have been applied to the connected Supabase project and are recorded in its migration history. Their matching SQL files are committed under `supabase/migrations/`.
+All seven migrations listed below have been applied to the connected Supabase project and are recorded in its migration history. Their matching SQL files are committed under `supabase/migrations/`.
 
 Do not run the older migration filenames from earlier drafts. The migration preserves existing products, categories, and profiles, adds Arabic catalog fields, orders/order items, stock/discount fields, a private admin predicate, Auth profile triggers, RLS policies, product image storage policy, and the locale-aware order RPC.
 
@@ -49,6 +49,7 @@ The demo catalog and photo-refresh migrations are applied to the connected Supab
 - `20261206210544_seed_demo_handbag_products.sql`
 - `20261206211413_refresh_demo_stock_images.sql`
 - `20261206212721_use_verified_pexels_tote_and_crossbody_photos.sql`
+- `20261215200745_product_catalog_metadata.sql`
 
 Pexels stock photos are allowed on websites and e-commerce shops under the [Pexels license](https://www.pexels.com/license/), but these sample photos are not photos of actual inventory. Replace them with the real product photos before launch.
 
@@ -69,3 +70,13 @@ Pexels stock photos are allowed on websites and e-commerce shops under the [Pexe
 - This Vercel deployment is a production-target deployment only within the isolated preview project; it does not publish or change the primary GitHub Pages site.
 - The GitHub pull request remains Draft and has not been merged into `main`. The main GitHub Pages site remains unchanged. Do not merge or connect the real store domain until the owner explicitly approves.
 - Cash on delivery remains the only configured payment method. Online payments are deferred. A full interactive browser test with real customer/admin sign-ins and image upload is still outstanding.
+
+
+## Product catalog metadata added (2026-12-15)
+- Product records now store optional brand/designer, model/collection, a unique case-insensitive SKU/reference, English and Arabic color, rating average (0–5), and rating count.
+- Stock quantity and JOD/USD prices were already stored and remain editable in the product form.
+- The admin form validates ratings and SKU format before saving. The database also enforces the 0–5 rating range, nonnegative rating count, and SKU uniqueness.
+- The storefront displays brand/model, reference, color, and ratings; search includes brand, model, SKU, color, and description; a “Top rated” sort is available.
+- Product ratings are currently entered manually by the administrator. This is not yet a customer-submitted review/rating workflow.
+- The live Supabase migration is recorded as `20261215200745_product_catalog_metadata`.
+- Static validation now includes `shop.html`. The latest check passed, and the updated isolated Vercel review deployment is READY.
