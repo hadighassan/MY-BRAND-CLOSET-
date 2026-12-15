@@ -228,7 +228,7 @@ async function checkAdmin(){
 
 async function verifyMfaSetup(){
  const code=$("mfaSetupCode").value.trim();
- if(!/^\\d{6}$/.test(code)){
+ if(!/^\d{6}$/.test(code)){
   $("mfaSetupMessage").textContent="Enter the 6-digit code from your authenticator app.";
   return;
  }
@@ -243,7 +243,7 @@ async function verifyMfaSetup(){
 
 async function verifyMfaLogin(){
  const code=$("mfaLoginCode").value.trim();
- if(!/^\\d{6}$/.test(code)){
+ if(!/^\d{6}$/.test(code)){
   $("mfaLoginMessage").textContent="Enter the 6-digit code from your authenticator app.";
   return;
  }
