@@ -45,7 +45,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <label>Password</label>
   <input id="password" type="password" autocomplete="current-password" placeholder="Password">
   <button onclick="login()">Sign In</button>
-  <div id="message"></div>
+  <div id="loginMessage"></div>
  </div>
 
  <div id="dashboard">
@@ -92,7 +92,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
    <button class="secondary" onclick="saveProduct()">Save Product</button>
    <button onclick="resetForm()">Clear</button>
-   <div id="message"></div>
+   <div id="adminMessage"></div>
   </div>
 
   <div class="panel"><h2>Customer Reviews · Approval Queue</h2><p class="small">Only approved reviews are visible to customers.</p><div id="reviewsList">Loading reviews...</div></div>
@@ -114,7 +114,8 @@ const db = window.supabase.createClient(
 const $ = id => document.getElementById(id);
 
 function message(text){
- $("message").textContent = text;
+ const target=$("dashboard").style.display==="block"?$("adminMessage"):$("loginMessage");
+ if(target)target.textContent=text;
 }
 
 async function login(){
