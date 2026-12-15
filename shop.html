@@ -59,6 +59,9 @@ header{height:78px;padding:0 5%;display:flex;align-items:center;justify-content:
 .discount-pill{display:inline-block;margin-top:8px;padding:5px 8px;background:#efe4d6;color:#805b36;font-size:11px;letter-spacing:1px}.old-price{text-decoration:line-through;color:#9b948d;margin-right:7px}.stock-note{color:#8b8178;font-size:12px;margin-top:7px}.demo-tag{display:inline-block;padding:5px 9px;border-radius:20px;background:#fff0d8;color:#80511d;font-size:10px;font-weight:700;letter-spacing:1px;margin:6px 5px 6px 0}.demo-notice{margin:10px 0;padding:12px;border:1px dashed #c99b5e;background:#fff9ef;color:#80511d;font-size:12px;line-height:1.6}
 .heart{position:absolute;right:13px;top:13px;background:white;border:0;border-radius:50%;width:39px;height:39px;font-size:21px}
 .card h3{font:normal 19px Georgia,serif;margin:15px 0 7px}
+.product-meta{font-size:12px;line-height:1.7;color:var(--muted);margin-top:5px}
+.rating-line{font-size:13px;color:#9a7547;margin-top:7px}
+.rating-line span{color:var(--muted);font-size:11px}
 .price{color:var(--gold);font-size:14px}
 .card-actions{display:flex;gap:8px;margin-top:12px}
 .card-actions button{padding:11px;flex:1;border:1px solid var(--ink);background:white;font-size:11px}
@@ -180,6 +183,7 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
     <option value="low">Price: low to high</option>
     <option value="high">Price: high to low</option>
     <option value="name">Name</option>
+    <option value="rating">Top rated</option>
    </select>
   </div>
  </div>
@@ -222,7 +226,8 @@ en:{
  all:"All", shoulder:"Shoulder Bags", tote:"Tote Bags",
  crossbody:"Crossbody Bags", mini:"Mini Bags",
  remove:"Remove", checkout:"CHECKOUT",
- color:"Color", category:"Category",
+ color:"Color", category:"Category", brand:"Brand", model:"Model",
+ reference:"Reference", ratings:"ratings", ratingSort:"Top rated",
  description:"Designed with timeless elegance. A refined silhouette for everyday sophistication.",
  noProducts:"No products found.", featured:"Featured",
  low:"Price: low to high", high:"Price: high to low", name:"Name",
@@ -240,7 +245,8 @@ ar:{
  all:"الكل", shoulder:"حقائب كتف", tote:"حقائب كبيرة",
  crossbody:"حقائب كروس", mini:"حقائب صغيرة",
  remove:"إزالة", checkout:"إتمام الشراء",
- color:"اللون", category:"الفئة",
+ color:"اللون", category:"الفئة", brand:"العلامة التجارية", model:"الموديل",
+ reference:"الرقم المرجعي", ratings:"تقييم", ratingSort:"الأعلى تقييماً",
  description:"تصميم أنيق وخالد يناسب إطلالتك اليومية.",
  noProducts:"لم يتم العثور على منتجات.", featured:"المميزة",
  low:"السعر: من الأقل للأعلى", high:"السعر: من الأعلى للأقل", name:"الاسم",
@@ -480,6 +486,7 @@ function setLanguage(value){
   sort.options[1].text=t("low");
   sort.options[2].text=t("high");
   sort.options[3].text=t("name");
+  if(sort.options[4]) sort.options[4].text=t("ratingSort");
  }
 
  loadStoreProducts().then(()=>{
@@ -548,8 +555,13 @@ function matchesSearch(product,query){
 
  if(
   normalizeText(product.name).includes(q) ||
+  normalizeText(product.brand).includes(q) ||
+  normalizeText(product.model).includes(q) ||
+  normalizeText(product.sku).includes(q) ||
   normalizeText(product.category).includes(q) ||
-  normalizeText(product.color).includes(q)
+  normalizeText(product.color).includes(q) ||
+  normalizeText(product.color_ar).includes(q) ||
+  normalizeText(product.description).includes(q)
  ){
   return true;
  }
@@ -576,8 +588,13 @@ function renderProducts(){
  if(sort==="low")list.sort((a,b)=>a.price-b.price);
  if(sort==="high")list.sort((a,b)=>b.price-a.price);
  if(sort==="name")list.sort((a,b)=>a.name.localeCompare(b.name));
+ if(sort==="rating")list.sort((a,b)=>Number(b.rating_average||0)-Number(a.rating_average||0)||Number(b.rating_count||0)-Number(a.rating_count||0));
  document.getElementById("products").innerHTML=list.map(p=>{
   const img=safeImageUrl(p.image_url);
+  const brandModel=[p.brand,p.model].filter(Boolean).map(escapeHtml).join(" · ");
+  const reference=p.sku?'<div class="product-meta">'+t("reference")+': '+escapeHtml(p.sku)+'</div>':"";
+  const colorLine=p.color?'<div class="product-meta">'+t("color")+': '+escapeHtml(p.color)+'</div>':"";
+  const ratingLine=Number(p.rating_count)>0?'<div class="rating-line">★ '+Number(p.rating_average||0).toFixed(1)+' <span>('+Number(p.rating_count)+' '+t("ratings")+')</span></div>':"";
   const photo=img?'<img src="'+escapeHtml(img)+'" alt="'+escapeHtml(p.name)+'" style="width:100%;height:100%;object-fit:cover">':p.icon;
   const old=Number(p.discount_percent)>0?'<div class="old-price">'+money({price:p.base_price_jod,priceUsd:p.base_price_usd})+'</div>':'';
   return `
@@ -585,6 +602,8 @@ function renderProducts(){
    <button class="heart" onclick="toggleWish(event,'${p.id}')">${wishlist.includes(p.id)?"♥":"♡"}</button>
    <div class="photo" onclick="openProduct('${p.id}')"><span>${photo}</span></div>
    <h3 onclick="openProduct('${p.id}')">${escapeHtml(p.name)}</h3>
+   ${brandModel?'<div class="product-meta">'+brandModel+'</div>':""}
+   ${reference}${colorLine}${ratingLine}
    ${p.is_demo?'<span class="demo-tag">DEMO SAMPLE · NOT REAL STOCK</span>':""}
    <div class="price">${money(p)}</div>
    ${old}${Number(p.discount_percent)>0?'<div class="discount-pill">'+Number(p.discount_percent)+'% OFF</div>':''}
@@ -655,7 +674,11 @@ function openProduct(id){
    ${discount>0?`<div class="discount-pill">${discount}% OFF</div>`:""}
    ${oldPrice}
    <p>${escapeHtml(activeProduct.description || t("description"))}</p>
-   ${activeProduct.color?`<p><b>${t("color")}:</b> ${escapeHtml(activeProduct.color)}</p>`:""}
+   ${activeProduct.brand ? '<p><b>'+t("brand")+' :</b> '+escapeHtml(activeProduct.brand)+'</p>' : ""}
+   ${activeProduct.model ? '<p><b>'+t("model")+' :</b> '+escapeHtml(activeProduct.model)+'</p>' : ""}
+   ${activeProduct.sku ? '<p><b>'+t("reference")+' :</b> '+escapeHtml(activeProduct.sku)+'</p>' : ""}
+   ${activeProduct.color ? '<p><b>'+t("color")+' :</b> '+escapeHtml(activeProduct.color)+'</p>' : ""}
+   ${Number(activeProduct.rating_count)>0 ? '<p class="rating-line">★ '+Number(activeProduct.rating_average||0).toFixed(1)+' <span>('+Number(activeProduct.rating_count)+' '+t("ratings")+'</span></p>' : ""}
    <p><b>${t("category")}:</b> ${escapeHtml(categoryLabel(activeProduct.category))}</p>
    <p class="stock-note">${Number(activeProduct.stock)>0?Number(activeProduct.stock)+" in stock":"Currently out of stock"}</p>
    <button class="primary" ${Number(activeProduct.stock)>0?"":"disabled"} onclick="addCart('${activeProduct.id}');closeModal()">
@@ -720,7 +743,7 @@ renderProducts();
 const storeDb=window.supabase.createClient(STORE_CONFIG.supabaseUrl,STORE_CONFIG.supabasePublishableKey);
 async function loadStoreProducts(){
  const result=await storeDb.from("products")
-  .select("id,name,name_ar,description,description_ar,price_jod,price_usd,discount_percent,stock,image_url,category_id,is_active,is_demo")
+  .select("id,name,name_ar,description,description_ar,brand,model,sku,color,color_ar,rating_average,rating_count,price_jod,price_usd,discount_percent,stock,image_url,category_id,is_active,is_demo")
   .eq("is_active",true).order("created_at",{ascending:false});
  if(result.error){document.getElementById("products").textContent="Unable to load products right now. Please try again later.";return;}
  const cats=await storeDb.from("categories").select("id,name,name_ar").eq("is_active",true);
@@ -734,7 +757,7 @@ async function loadStoreProducts(){
    n.includes("mini")||n.includes("صغيرة")?"Mini":"All";
   const discount=Math.max(0,Math.min(100,Number(p.discount_percent)||0));
   const baseJod=Number(p.price_jod)||0,baseUsd=Number(p.price_usd)||0;
-  return {...p,name_en:p.name,description_en:p.description,name:lang==="ar"?(p.name_ar||p.name):p.name,description:lang==="ar"?(p.description_ar||p.description):p.description,category:c,color:"",icon:"👜",discount_percent:discount,
+  return {...p,name_en:p.name,description_en:p.description,name:lang==="ar"?(p.name_ar||p.name):p.name,description:lang==="ar"?(p.description_ar||p.description):p.description,category:c,color:lang==="ar"?(p.color_ar||p.color||""):(p.color||p.color_ar||""),icon:"👜",discount_percent:discount,
    base_price_jod:baseJod,base_price_usd:baseUsd,
    price_jod:Math.round((baseJod*(1-discount/100)+Number.EPSILON)*100)/100,
    price_usd:Math.round((baseUsd*(1-discount/100)+Number.EPSILON)*100)/100,
