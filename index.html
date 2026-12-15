@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My Brand Closet | Luxury Handbags</title>
 <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--ink:#302820;--muted:#8b8178;--cream:#f4efe8;--beige:#e8ddd0;--gold:#ad8b63;--white:#fff}
 *{box-sizing:border-box}
@@ -115,7 +116,7 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
    <option value="pl">Polski</option>
    <option value="uk">Українська</option>
   </select>
-  <select id="currency" onchange="renderProducts()">
+  <select id="currency" onchange="loadProducts()">
    <option value="JOD">JOD</option>
    <option value="USD">USD</option>
   </select>
@@ -166,7 +167,7 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
  <div class="products" id="products"></div>
 </section>
 
-<footer>My Brand Closet · TIMELESS ELEGANCE</footer>
+<section class="section" id="appReviews"><h2 class="section-title">My Brand Closet Reviews</h2><div id="appReviewList"></div><div class="panel" style="max-width:650px;margin:20px auto;padding:20px;background:#f4efe8"><h3>Review the app</h3><div id="appReviewForm"></div></div></section><footer>My Brand Closet · TIMELESS ELEGANCE</footer>
 
 <div class="overlay" id="modal" onclick="if(event.target===this)closeModal()">
  <div class="panel">
@@ -184,14 +185,11 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
 </div>
 
 <script>
-const products=[
- {id:1,name:"The Classic",price:85,icon:"👜",category:"Shoulder",color:"Warm beige"},
- {id:2,name:"The Signature",price:110,icon:"👛",category:"Mini",color:"Soft taupe"},
- {id:3,name:"The Elegance",price:95,icon:"🛍️",category:"Tote",color:"Ivory"},
- {id:4,name:"The Everyday",price:75,icon:"👜",category:"Crossbody",color:"Caramel"},
- {id:5,name:"The Timeless",price:125,icon:"👝",category:"Shoulder",color:"Chocolate"},
- {id:6,name:"The Mini Muse",price:65,icon:"👛",category:"Mini",color:"Sand"}
-];
+const products=[];
+const SUPABASE_URL="https://wfuieusgmzjyidiobuqi.supabase.co";
+const SUPABASE_KEY="sb_publishable_KZiocMzI0GeSu9-aigdlcg_uFbPKY-E";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const bagIcons=["👜","👛","🛍️","👝"];
 
 let cart=[],wishlist=[],category="All",activeProduct=null;
 let lang="en";
@@ -373,7 +371,7 @@ function t(key){
 
 function money(price){
  const usd=document.getElementById("currency").value==="USD";
- return usd?"$"+(price*1.41).toFixed(2):price.toFixed(2)+" JOD";
+ return usd?"$"+Number(price||0).toFixed(2):Number(price||0).toFixed(2)+" JOD";
 }
 
 
@@ -553,42 +551,19 @@ function categoryLabel(value){
 }
 function renderProducts(){
  const query=document.getElementById("search").value;
-
- let list=products.filter(p=>
-  (category==="All"||p.category===category) &&
-  matchesSearch(p,query)
- );
-
+ let list=products.filter(p=>(category==="All"||p.category===category)&&matchesSearch(p,query));
  const sort=document.getElementById("sort").value;
-
- if(sort==="low") list.sort((a,b)=>a.price-b.price);
- if(sort==="high") list.sort((a,b)=>b.price-a.price);
- if(sort==="name") list.sort((a,b)=>a.name.localeCompare(b.name));
-
+ if(sort==="low")list.sort((a,b)=>a.price-b.price);
+ if(sort==="high")list.sort((a,b)=>b.price-a.price);
+ if(sort==="name")list.sort((a,b)=>a.name.localeCompare(b.name));
  document.getElementById("products").innerHTML=list.map(p=>`
-  <article class="card">
-   <button class="heart" onclick="toggleWish(event,${p.id})">
-    ${wishlist.includes(p.id)?"♥":"♡"}
-   </button>
-
-   <div class="photo" onclick="openProduct(${p.id})">
-    <span>${p.icon}</span>
-   </div>
-
-   <h3 onclick="openProduct(${p.id})">${p.name}</h3>
-
-   <div class="price">${money(p.price)}</div>
-
-   <div class="card-actions">
-    <button onclick="addCart(${p.id})">${t("add")}</button>
-    <button onclick="openProduct(${p.id})">${t("details")}</button>
-   </div>
-  </article>
- `).join("")||`<p>${t("noProducts")}</p>`;
-
- document.getElementById("cartCount").textContent=
-  cart.reduce((s,x)=>s+x.qty,0);
-
+ <article class="card">
+ <button class="heart" onclick="toggleWish(event,'${p.id}')">${wishlist.includes(p.id)?"♥":"♡"}</button>
+ <div class="photo" onclick="openProduct('${p.id}')">${p.image_url?'<img src="'+p.image_url+'" alt="'+p.name+'" style="width:100%;height:100%;object-fit:cover">:'<span>'+bagIcons[products.indexOf(p)%bagIcons.length]+'</span>'}</div>
+ <h3 onclick="openProduct('${p.id}')">${p.name}</h3><div class="price">${money(p.price)}</div>
+ <div class="card-actions"><button onclick="addCart('${p.id}')">${t("add")}</button><button onclick="openProduct('${p.id}')">${t("details")}</button></div>
+ </article>`).join("")||`<p>${t("noProducts")}</p>`;
+ document.getElementById("cartCount").textContent=cart.reduce((s,x)=>s+x.qty,0);
  document.getElementById("wishCount").textContent=wishlist.length;
 }
 
@@ -622,57 +597,27 @@ function addCart(id){
  renderProducts();
 }
 
-function openProduct(id){
- activeProduct=products.find(p=>p.id===id);
-
+async function openProduct(id){
+ activeProduct=products.find(p=>String(p.id)===String(id));if(!activeProduct)return;
+ const {data:reviews}=await db.from("reviews").select("rating,comment,created_at").eq("review_type","product").eq("product_id",activeProduct.id).eq("status","approved").order("created_at",{ascending:false});
+ const reviewHtml=(reviews||[]).map(r=>'<div style="border-top:1px solid #eee;padding:10px 0"><b>'+'★'.repeat(r.rating)+'</b><p>'+escapeHtml(r.comment||"")+'</p></div>').join("")||'<p class="hint">No approved reviews yet.</p>';
  document.getElementById("detailContent").innerHTML=`
-  <div>
-   <div class="viewer" id="viewer" style="height:420px;background:#f4efe8">
-    <model-viewer
-     src="https://raw.githubusercontent.com/hadighassan/handbag-assets/main/handbag.glb"
-     camera-controls
-     auto-rotate
-     rotation-per-second="20deg"
-     shadow-intensity="1"
-     exposure="1"
-     environment-image="neutral"
-     interaction-prompt="auto"
-     loading="eager"
-     style="width:100%;height:100%;background:#f4efe8">
-    </model-viewer>
-   </div>
-
-   <div class="hint">${extra("rotateHint")}</div>
-  </div>
-
-  <div>
-   <div class="eyebrow">My Brand Closet · EXCLUSIVE</div>
-
-   <h2>${activeProduct.name}</h2>
-
-   <div class="detail-price">${money(activeProduct.price)}</div>
-
-   <p>${t("description")}</p>
-
-   <p><b>${t("color")}:</b> ${activeProduct.color}</p>
-
-   <p><b>${t("category")}:</b> ${categoryLabel(activeProduct.category)}</p>
-
-   <button class="primary" onclick="addCart(${activeProduct.id});closeModal()">
-    ${t("add")}
-   </button>
-
-   <button class="primary"
-    style="background:white;color:#302820;border:1px solid;margin-top:10px"
-    onclick="toggleWish(null,${activeProduct.id});openProduct(${activeProduct.id})">
-    ♡ ${extra("addWish")}
-   </button>
-  </div>
- `;
-
+ <div><div class="viewer" style="height:420px;background:#f4efe8">${activeProduct.image_url?'<img src="'+activeProduct.image_url+'" alt="'+escapeHtml(activeProduct.name)+'" style="width:100%;height:100%;object-fit:contain">':'<span style="font-size:130px">👜</span>'}</div></div>
+ <div><div class="eyebrow">My Brand Closet · EXCLUSIVE</div><h2>${escapeHtml(activeProduct.name)}</h2><div class="detail-price">${money(activeProduct.price)}</div>
+ <p>${escapeHtml(activeProduct.description||t("description"))}</p>
+ <p><b>Brand:</b> ${escapeHtml(activeProduct.brand||"Not specified")}</p><p><b>Model:</b> ${escapeHtml(activeProduct.model||"Not specified")}</p>
+ <p><b>Country of origin:</b> ${escapeHtml(activeProduct.origin_country||"Not specified")}</p><p><b>Production date:</b> ${escapeHtml(activeProduct.production_date||"Not specified")}</p>
+ <p><b>Color:</b> ${escapeHtml(activeProduct.color||"Not specified")}</p><p><b>Condition:</b> ${escapeHtml(activeProduct.condition_status||"Not specified")}</p>
+ <p><b>Category:</b> ${escapeHtml(activeProduct.category||"")}</p>
+ <button class="primary" onclick="addCart('${activeProduct.id}');closeModal()">${t("add")}</button>
+ <button class="primary" style="background:white;color:#302820;border:1px solid;margin-top:10px" onclick="toggleWish(null,'${activeProduct.id}');openProduct('${activeProduct.id}')">♡ ${extra("addWish")}</button>
+ <h3>Customer reviews</h3>${reviewHtml}
+ <div class="review-form"><h4>Write a review</h4><input id="reviewEmail" type="email" placeholder="Email address"><input id="reviewPassword" type="password" placeholder="Password">
+ <button onclick="customerSignIn()">Sign in</button><button onclick="customerSignUp()">Create account</button>
+ <select id="reviewRating"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select>
+ <textarea id="reviewComment" rows="3" placeholder="Your review"></textarea><button class="primary" onclick="submitReview('product','${activeProduct.id}')">Submit review</button><p class="hint">Reviews appear after admin approval.</p></div></div>`;
  document.getElementById("modal").classList.add("show");
 }
-
 function closeModal(){
  document.getElementById("modal").classList.remove("show");
 }
@@ -738,7 +683,37 @@ function closeDrawer(){
  currentDrawer=null;
 }
 
-renderProducts();
+
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function loadProducts(){
+ const {data,error}=await db.from("products").select("*,categories(name)").eq("is_active",true).order("created_at",{ascending:false});
+ if(error){document.getElementById("products").textContent="Unable to load products: "+error.message;return;}
+ const usd=document.getElementById("currency").value==="USD";
+ products.splice(0,products.length,...(data||[]).map(p=>({...p,price:Number(usd?p.price_usd:p.price_jod),category:p.categories?.name||"",icon:"👜"})));
+ renderProducts();
+}
+async function customerSignIn(){
+ const {error}=await db.auth.signInWithPassword({email:document.getElementById("reviewEmail").value.trim(),password:document.getElementById("reviewPassword").value});
+ if(error)alert(error.message);else alert("Signed in. You can submit your review.");
+}
+async function customerSignUp(){
+ const {data,error}=await db.auth.signUp({email:document.getElementById("reviewEmail").value.trim(),password:document.getElementById("reviewPassword").value});
+ if(error)alert(error.message);else alert(data.session?"Account created.":"Check your email to confirm your account, then sign in.");
+}
+async function submitReview(type,productId=null){
+ const {data:{user}}=await db.auth.getUser();if(!user){alert("Please sign in or create an account first.");return;}
+ const rating=Number(document.getElementById("reviewRating").value),comment=document.getElementById("reviewComment").value.trim();
+ const {error}=await db.from("reviews").insert({review_type:type,product_id:productId,user_id:user.id,rating,comment,status:"pending"});
+ if(error){alert(error.message);return;}alert("Your review was sent to the admin for approval.");
+ if(type==="product"&&activeProduct)openProduct(activeProduct.id);
+}
+async function loadAppReviews(){
+ const {data}=await db.from("reviews").select("rating,comment,created_at").eq("review_type","app").eq("status","approved").order("created_at",{ascending:false});
+ document.getElementById("appReviewList").innerHTML=(data||[]).map(r=>'<p>'+'★'.repeat(r.rating)+' '+escapeHtml(r.comment||"")+'</p>').join("")||'<p>No approved app reviews yet.</p>';
+ document.getElementById("appReviewForm").innerHTML='<input id="reviewEmail" type="email" placeholder="Email address"><input id="reviewPassword" type="password" placeholder="Password"><button onclick="customerSignIn()">Sign in</button><button onclick="customerSignUp()">Create account</button><select id="reviewRating"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select><textarea id="reviewComment" rows="3" placeholder="Tell us about your experience"></textarea><button class="primary" onclick="submitReview(\'app\')">Submit app review</button><p class="hint">Reviews appear after admin approval.</p>';
+}
+
+loadProducts();loadAppReviews();
 </script>
 </body>
 </html>
