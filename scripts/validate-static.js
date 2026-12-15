@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const htmlFiles = ["index.html", "admin.html", "account.html", "checkout.html"];
+const htmlFiles = ["index.html", "shop.html", "admin.html", "account.html", "checkout.html"];
 let failures = 0;
 
 function fail(message) {
