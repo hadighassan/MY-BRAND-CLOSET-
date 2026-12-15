@@ -612,10 +612,10 @@ async function openProduct(id){
  <button class="primary" onclick="addCart('${activeProduct.id}');closeModal()">${t("add")}</button>
  <button class="primary" style="background:white;color:#302820;border:1px solid;margin-top:10px" onclick="toggleWish(null,'${activeProduct.id}');openProduct('${activeProduct.id}')">♡ ${extra("addWish")}</button>
  <h3>Customer reviews</h3>${reviewHtml}
- <div class="review-form"><h4>Write a review</h4><input id="reviewEmail" type="email" placeholder="Email address"><input id="reviewPassword" type="password" placeholder="Password">
- <button onclick="customerSignIn()">Sign in</button><button onclick="customerSignUp()">Create account</button>
- <select id="reviewRating"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select>
- <textarea id="reviewComment" rows="3" placeholder="Your review"></textarea><button class="primary" onclick="submitReview('product','${activeProduct.id}')">Submit review</button><p class="hint">Reviews appear after admin approval.</p></div></div>`;
+ <div class="review-form"><h4>Write a review</h4><input id="productReviewEmail" type="email" placeholder="Email address"><input id="productReviewPassword" type="password" placeholder="Password">
+ <button onclick="customerSignIn('productReview')">Sign in</button><button onclick="customerSignUp('productReview')">Create account</button>
+ <select id="productReviewRating"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select>
+ <textarea id="productReviewComment" rows="3" placeholder="Your review"></textarea><button class="primary" onclick="submitReview('product','${activeProduct.id}','productReview')">Submit review</button><p class="hint">Reviews appear after admin approval.</p></div></div>`;
  document.getElementById("modal").classList.add("show");
 }
 function closeModal(){
@@ -692,17 +692,17 @@ async function loadProducts(){
  products.splice(0,products.length,...(data||[]).map(p=>({...p,price:Number(usd?p.price_usd:p.price_jod),category:p.categories?.name||"",icon:"👜"})));
  renderProducts();
 }
-async function customerSignIn(){
- const {error}=await db.auth.signInWithPassword({email:document.getElementById("reviewEmail").value.trim(),password:document.getElementById("reviewPassword").value});
+async function customerSignIn(prefix=""){
+ const {error}=await db.auth.signInWithPassword({email:document.getElementById(prefix+"reviewEmail").value.trim(),password:document.getElementById(prefix+"reviewPassword").value});
  if(error)alert(error.message);else alert("Signed in. You can submit your review.");
 }
-async function customerSignUp(){
- const {data,error}=await db.auth.signUp({email:document.getElementById("reviewEmail").value.trim(),password:document.getElementById("reviewPassword").value});
+async function customerSignUp(prefix=""){
+ const {data,error}=await db.auth.signUp({email:document.getElementById(prefix+"reviewEmail").value.trim(),password:document.getElementById(prefix+"reviewPassword").value});
  if(error)alert(error.message);else alert(data.session?"Account created.":"Check your email to confirm your account, then sign in.");
 }
-async function submitReview(type,productId=null){
+async function submitReview(type,productId=null,prefix=""){
  const {data:{user}}=await db.auth.getUser();if(!user){alert("Please sign in or create an account first.");return;}
- const rating=Number(document.getElementById("reviewRating").value),comment=document.getElementById("reviewComment").value.trim();
+ const rating=Number(document.getElementById(prefix+"reviewRating").value),comment=document.getElementById(prefix+"reviewComment").value.trim();
  const {error}=await db.from("reviews").insert({review_type:type,product_id:productId,user_id:user.id,rating,comment,status:"pending"});
  if(error){alert(error.message);return;}alert("Your review was sent to the admin for approval.");
  if(type==="product"&&activeProduct)openProduct(activeProduct.id);
