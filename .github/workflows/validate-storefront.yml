@@ -1,0 +1,23 @@
+name: Validate storefront
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/secure-store-foundation]
+
+permissions:
+  contents: read
+
+jobs:
+  static-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate inline JavaScript and storefront structure
+        run: node scripts/validate-static.js
