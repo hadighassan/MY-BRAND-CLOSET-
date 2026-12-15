@@ -64,8 +64,12 @@ button:disabled{opacity:.5;cursor:not-allowed}
    <label>Product Name</label>
    <input id="name" placeholder="Product name">
 
-   <label>Description</label>
-   <textarea id="description" rows="3" placeholder="Product description"></textarea>
+   <label>Description</label><textarea id="description" rows="3" placeholder="Product description"></textarea>
+   <div class="grid">
+    <div><label>Brand</label><input id="brand" placeholder="Brand name"></div><div><label>Model</label><input id="model" placeholder="Model / collection"></div>
+    <div><label>Country of origin</label><input id="originCountry" placeholder="e.g. USA"></div><div><label>Production date</label><input id="productionDate" type="date"></div>
+    <div><label>Color</label><input id="color" placeholder="Color"></div><div><label>Condition</label><select id="conditionStatus"><option value="">Not specified</option><option>New</option><option>Like new</option><option>Pre-owned</option></select></div>
+   </div>
 
    <div class="grid">
     <div>
@@ -91,8 +95,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
    <div id="message"></div>
   </div>
 
-  <div class="panel">
-   <h2>Products</h2>
+  <div class="panel"><h2>Customer Reviews · Approval Queue</h2><p class="small">Only approved reviews are visible to customers.</p><div id="reviewsList">Loading reviews...</div></div>
+  <div class="panel"><h2>Products</h2>
    <div id="productsList">Loading products...</div>
   </div>
  </div>
@@ -150,6 +154,7 @@ async function checkAdmin(){
  $("dashboard").style.display="block";
  await loadCategories();
  await loadProducts();
+ await loadReviews();
 }
 
 async function logout(){
@@ -272,6 +277,9 @@ async function saveProduct(){
  const product={
   name,
   description,
+  brand:$("brand").value.trim()||null,model:$("model").value.trim()||null,
+  origin_country:$("originCountry").value.trim()||null,production_date:$("productionDate").value||null,
+  color:$("color").value.trim()||null,condition_status:$("conditionStatus").value||null,
   price_jod:priceJod,
   price_usd:priceUsd,
   image_url:imageUrl || null,
@@ -298,6 +306,7 @@ function editProduct(p){
  $("productId").value=p.id;
  $("name").value=p.name;
  $("description").value=p.description||"";
+ $("brand").value=p.brand||"";$("model").value=p.model||"";$("originCountry").value=p.origin_country||"";$("productionDate").value=p.production_date||"";$("color").value=p.color||"";$("conditionStatus").value=p.condition_status||"";
  $("priceJod").value=p.price_jod;
  $("priceUsd").value=p.price_usd;
  $("imageUrl").value=p.image_url||"";
@@ -309,7 +318,7 @@ function editProduct(p){
 function resetForm(){
  $("productId").value="";
  $("name").value="";
- $("description").value="";
+ $("description").value="";$("brand").value="";$("model").value="";$("originCountry").value="";$("productionDate").value="";$("color").value="";$("conditionStatus").value="";
  $("priceJod").value="";
  $("priceUsd").value="";
  $("imageUrl").value="";
@@ -333,6 +342,23 @@ async function deleteProduct(id){
 
  if(error){message(error.message);return}
  await loadProducts();
+}
+
+async function loadReviews(){
+ const {data,error}=await db.from("reviews").select("id,review_type,product_id,user_id,rating,comment,status,created_at,products(name)").order("created_at",{ascending:false});
+ const host=$("reviewsList");if(error){host.textContent=error.message;return;}host.innerHTML="";
+ if(!data||!data.length){host.textContent="No reviews submitted yet.";return;}
+ data.forEach(r=>{const row=document.createElement("div");row.className="product";const info=document.createElement("div");info.className="info";
+ const title=document.createElement("b");title.textContent=r.review_type==="app"?"App review":"Product review · "+(r.products?.name||"Product");
+ const meta=document.createElement("div");meta.className="small";meta.textContent="★".repeat(r.rating)+" · "+r.status+" · "+new Date(r.created_at).toLocaleString();
+ const comment=document.createElement("p");comment.textContent=r.comment||"No comment";info.append(title,meta,comment);const actions=document.createElement("div");
+ if(r.status==="pending"){const yes=document.createElement("button");yes.className="secondary";yes.textContent="Approve";yes.onclick=()=>moderateReview(r.id,"approved");const no=document.createElement("button");no.className="danger";no.textContent="Reject";no.onclick=()=>moderateReview(r.id,"rejected");actions.append(yes,no);}else{actions.textContent=r.status;}
+ row.append(info,actions);host.appendChild(row);});
+}
+async function moderateReview(id,status){
+ const {data:{user}}=await db.auth.getUser();
+ const {error}=await db.from("reviews").update({status,reviewed_at:new Date().toISOString(),reviewed_by:user.id}).eq("id",id);
+ if(error){message(error.message);return;}await loadReviews();
 }
 
 db.auth.onAuthStateChange((event)=>{
