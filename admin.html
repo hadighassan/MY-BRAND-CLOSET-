@@ -73,6 +73,24 @@ button:disabled{opacity:.5;cursor:not-allowed}
    <label>Description (Arabic)</label>
    <textarea id="descriptionAr" rows="3" placeholder="وصف المنتج" dir="rtl"></textarea>
 
+   <h3>Product identity</h3>
+   <div class="grid">
+    <div><label>Brand / Designer</label><input id="brand" maxlength="100" placeholder="e.g. Coach"></div>
+    <div><label>Model / Collection</label><input id="model" maxlength="120" placeholder="e.g. Tabby 26"></div>
+   </div>
+   <label>Product Reference / SKU</label>
+   <input id="sku" maxlength="80" placeholder="Unique reference, e.g. MBC-COA-001">
+   <div class="grid">
+    <div><label>Color (English)</label><input id="color" maxlength="60" placeholder="e.g. Brown"></div>
+    <div><label>Color (Arabic)</label><input id="colorAr" maxlength="60" placeholder="مثلاً: بني" dir="rtl"></div>
+   </div>
+
+   <h3>Customer rating (manual store entry)</h3>
+   <div class="grid">
+    <div><label>Average rating (0–5)</label><input id="ratingAverage" type="number" min="0" max="5" step="0.1" value="0"></div>
+    <div><label>Number of ratings</label><input id="ratingCount" type="number" min="0" step="1" value="0"></div>
+   </div>
+
    <div class="grid">
     <div>
      <label>Price (JOD)</label>
@@ -260,12 +278,19 @@ async function loadProducts(){
   const price=document.createElement("div");
   price.className="small";
   price.textContent=p.price_jod+" JOD · "+p.price_usd+" USD · Stock: "+(p.stock ?? 0)+" · Discount: "+(p.discount_percent ?? 0)+"%";
+  const metadata=document.createElement("div");
+  metadata.className="small";
+  metadata.textContent=[
+   p.brand||"",p.model||"",p.sku?"Ref: "+p.sku:"",
+   p.color||p.color_ar||"",
+   "Rating: "+Number(p.rating_average||0).toFixed(1)+"/5 ("+Number(p.rating_count||0)+")"
+  ].filter(Boolean).join(" · ");
 
   const status=document.createElement("div");
   status.className="small";
   status.textContent=(p.is_active?"Visible in store":"Hidden")+(p.is_demo?" · DEMO SAMPLE — DO NOT FULFILL":"");
 
-  info.append(title,price,status);
+  info.append(title,price,metadata,status);
 
   const actions=document.createElement("div");
 
@@ -329,10 +354,19 @@ async function saveProduct(){
  let imageUrl=$("imageUrl").value.trim();
  const stock=Number($("stock").value);
  const discountPercent=Number($("discountPercent").value);
+ const brand=$("brand").value.trim();
+ const model=$("model").value.trim();
+ const sku=$("sku").value.trim();
+ const color=$("color").value.trim();
+ const colorAr=$("colorAr").value.trim();
+ const ratingAverage=Number($("ratingAverage").value);
+ const ratingCount=Number($("ratingCount").value);
  const categoryId=$("category").value||null;
  const file=$("imageFile").files?.[0]||null;
  if(!name||$("priceJod").value===""||$("priceUsd").value===""){message("Please enter the product name and both prices.");return;}
  if(!Number.isFinite(priceJod)||!Number.isFinite(priceUsd)||priceJod<0||priceUsd<0||!Number.isInteger(stock)||stock<0||!Number.isFinite(discountPercent)||discountPercent<0||discountPercent>100){message("Please enter valid prices, stock and discount (0–100%).");return;}
+ if(!Number.isFinite(ratingAverage)||ratingAverage<0||ratingAverage>5||!Number.isInteger(ratingCount)||ratingCount<0){message("Rating must be 0–5 and the number of ratings must be a whole number of 0 or more.");return;}
+ if(sku.length>0 && !/^[A-Za-z0-9._/-]+$/.test(sku)){message("SKU can contain English letters, numbers, dot, underscore, slash and hyphen only.");return;}
  if(imageUrl&&!/^https?:\/\//i.test(imageUrl)){message("Please enter a valid image URL.");return;}
  message("Saving product…");
  if(file){
@@ -344,7 +378,7 @@ async function saveProduct(){
   if(uploadError){message("Image upload failed: "+uploadError.message);return;}
   imageUrl=db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
  }
- const product={name,name_ar:nameAr||null,description,description_ar:descriptionAr||null,price_jod:priceJod,price_usd:priceUsd,image_url:imageUrl||null,category_id:categoryId,stock,discount_percent:discountPercent,is_demo:$("isDemo").checked};
+ const product={name,name_ar:nameAr||null,description,description_ar:descriptionAr||null,brand:brand||null,model:model||null,sku:sku||null,color:color||null,color_ar:colorAr||null,rating_average:ratingAverage,rating_count:ratingCount,price_jod:priceJod,price_usd:priceUsd,image_url:imageUrl||null,category_id:categoryId,stock,discount_percent:discountPercent,is_demo:$("isDemo").checked};
  const result=id?await db.from("products").update(product).eq("id",id):await db.from("products").insert(product);
  if(result.error){message(result.error.message);return;}
  message("Product saved successfully.");resetForm();await loadProducts();
@@ -356,6 +390,13 @@ function editProduct(p){
  $("nameAr").value=p.name_ar||"";
  $("description").value=p.description||"";
  $("descriptionAr").value=p.description_ar||"";
+ $("brand").value=p.brand||"";
+ $("model").value=p.model||"";
+ $("sku").value=p.sku||"";
+ $("color").value=p.color||"";
+ $("colorAr").value=p.color_ar||"";
+ $("ratingAverage").value=p.rating_average ?? 0;
+ $("ratingCount").value=p.rating_count ?? 0;
  $("priceJod").value=p.price_jod;
  $("priceUsd").value=p.price_usd;
  $("imageUrl").value=p.image_url||"";
@@ -374,6 +415,13 @@ function resetForm(){
  $("nameAr").value="";
  $("description").value="";
  $("descriptionAr").value="";
+ $("brand").value="";
+ $("model").value="";
+ $("sku").value="";
+ $("color").value="";
+ $("colorAr").value="";
+ $("ratingAverage").value="0";
+ $("ratingCount").value="0";
  $("priceJod").value="";
  $("priceUsd").value="";
  $("imageUrl").value="";
