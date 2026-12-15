@@ -678,7 +678,7 @@ function openProduct(id){
    ${activeProduct.model ? '<p><b>'+t("model")+' :</b> '+escapeHtml(activeProduct.model)+'</p>' : ""}
    ${activeProduct.sku ? '<p><b>'+t("reference")+' :</b> '+escapeHtml(activeProduct.sku)+'</p>' : ""}
    ${activeProduct.color ? '<p><b>'+t("color")+' :</b> '+escapeHtml(activeProduct.color)+'</p>' : ""}
-   ${Number(activeProduct.rating_count)>0 ? '<p class="rating-line">★ '+Number(activeProduct.rating_average||0).toFixed(1)+' <span>('+Number(activeProduct.rating_count)+' '+t("ratings")+'</span></p>' : ""}
+   ${Number(activeProduct.rating_count)>0 ? '<p class="rating-line">★ '+Number(activeProduct.rating_average||0).toFixed(1)+' <span>('+Number(activeProduct.rating_count)+' '+t("ratings")+' )</span></p>' : ""}
    <p><b>${t("category")}:</b> ${escapeHtml(categoryLabel(activeProduct.category))}</p>
    <p class="stock-note">${Number(activeProduct.stock)>0?Number(activeProduct.stock)+" in stock":"Currently out of stock"}</p>
    <button class="primary" ${Number(activeProduct.stock)>0?"":"disabled"} onclick="addCart('${activeProduct.id}');closeModal()">
