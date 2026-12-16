@@ -3,9 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="index,follow">
 <title>My Brand Closet | Luxury Handbags</title>
 <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./store-config.js"></script>
 <style>
 :root{--ink:#302820;--muted:#8b8178;--cream:#f4efe8;--beige:#e8ddd0;--gold:#ad8b63;--white:#fff}
 *{box-sizing:border-box}
@@ -40,8 +42,12 @@ header{height:78px;padding:0 5%;display:flex;align-items:center;justify-content:
 .photo{height:290px;background:var(--cream);display:grid;place-items:center;overflow:hidden}
 .photo span{font-size:110px;transition:transform .5s;filter:drop-shadow(0 20px 15px #806c5740)}
 .card:hover .photo span{transform:scale(1.12) rotate(-5deg)}
+.discount-pill{display:inline-block;margin-top:8px;padding:5px 8px;background:#efe4d6;color:#805b36;font-size:11px;letter-spacing:1px}.old-price{text-decoration:line-through;color:#9b948d;margin-right:7px}.stock-note{color:#8b8178;font-size:12px;margin-top:7px}.demo-tag{display:inline-block;padding:5px 9px;border-radius:20px;background:#fff0d8;color:#80511d;font-size:10px;font-weight:700;letter-spacing:1px;margin:6px 5px 6px 0}.demo-notice{margin:10px 0;padding:12px;border:1px dashed #c99b5e;background:#fff9ef;color:#80511d;font-size:12px;line-height:1.6}
 .heart{position:absolute;right:13px;top:13px;background:white;border:0;border-radius:50%;width:39px;height:39px;font-size:21px}
 .card h3{font:normal 19px Georgia,serif;margin:15px 0 7px}
+.product-meta{font-size:12px;line-height:1.7;color:var(--muted);margin-top:5px}
+.rating-line{font-size:13px;color:#9a7547;margin-top:7px}
+.rating-line span{color:var(--muted);font-size:11px}
 .price{color:var(--gold);font-size:14px}
 .card-actions{display:flex;gap:8px;margin-top:12px}
 .card-actions button{padding:11px;flex:1;border:1px solid var(--ink);background:white;font-size:11px}
@@ -86,6 +92,7 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
 }
 @media(max-width:390px){.products{grid-template-columns:1fr}}
 </style>
+
 </head>
 <body>
 
@@ -116,11 +123,12 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
    <option value="pl">Polski</option>
    <option value="uk">Українська</option>
   </select>
-  <select id="currency" onchange="loadProducts()">
+  <select id="currency" onchange="renderProducts()">
    <option value="JOD">JOD</option>
    <option value="USD">USD</option>
   </select>
   <div class="actions">
+   <a href="./account.html" style="color:inherit;text-decoration:none;font-size:13px">My Account</a>
    <button onclick="openDrawer('wishlist')">♡ <span id="wishCount">0</span></button>
    <button onclick="openDrawer('cart')">♧ <span id="cartCount">0</span></button>
   </div>
@@ -161,13 +169,18 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
     <option value="low">Price: low to high</option>
     <option value="high">Price: high to low</option>
     <option value="name">Name</option>
+    <option value="rating">Top rated</option>
    </select>
   </div>
  </div>
  <div class="products" id="products"></div>
 </section>
 
-<section class="section" id="appReviews"><h2 class="section-title">My Brand Closet Reviews</h2><div id="appReviewList"></div><div class="panel" style="max-width:650px;margin:20px auto;padding:20px;background:#f4efe8"><h3>Review the app</h3><div id="appReviewForm"></div></div></section><footer>My Brand Closet · TIMELESS ELEGANCE</footer>
+<section class="section" id="appReviewSection">
+ <div class="section-head"><h2 class="section-title" id="appReviewTitle">App reviews</h2></div>
+ <div id="appReviews"><p class="small">Loading approved reviews…</p></div>
+</section>
+<footer>My Brand Closet · TIMELESS ELEGANCE</footer>
 
 <div class="overlay" id="modal" onclick="if(event.target===this)closeModal()">
  <div class="panel">
@@ -185,14 +198,10 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
 </div>
 
 <script>
-const products=[];
-const SUPABASE_URL="https://wfuieusgmzjyidiobuqi.supabase.co";
-const SUPABASE_KEY="sb_publishable_KZiocMzI0GeSu9-aigdlcg_uFbPKY-E";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const bagIcons=["👜","👛","🛍️","👝"];
+let products=[];
 
-let cart=[],wishlist=[],category="All",activeProduct=null;
-let lang="en";
+let cart=[];try{cart=JSON.parse(sessionStorage.getItem("mbc_cart")||"[]")}catch{cart=[]}let wishlist=[],category="All",activeProduct=null;
+let lang=localStorage.getItem("mbc_language")||"en";
 
 const translations = {
 en:{
@@ -207,7 +216,17 @@ en:{
  all:"All", shoulder:"Shoulder Bags", tote:"Tote Bags",
  crossbody:"Crossbody Bags", mini:"Mini Bags",
  remove:"Remove", checkout:"CHECKOUT",
- color:"Color", category:"Category",
+ color:"Color", category:"Category", brand:"Brand", model:"Model",
+ reference:"Reference", ratings:"ratings", ratingSort:"Top rated",
+ origin:"Country of origin", productionDate:"Production date", condition:"Condition",
+ reviewsTitle:"Customer reviews", loadingReviews:"Loading approved reviews…",
+ reviewsUnavailable:"Reviews are temporarily unavailable.", noReviews:"No approved reviews yet.",
+ yourRating:"Your rating", yourReview:"Your review", reviewPlaceholder:"Share your experience…",
+ submitReview:"Submit review", signInToReview:"Sign in to leave a review.",
+ myAccount:"My Account", invalidReview:"Choose a rating from 1 to 5.",
+ reviewSubmitError:"Could not submit your review. Please try again.",
+ reviewPending:"Thank you. Your review is awaiting administrator approval.",
+ appReviewsTitle:"App reviews",
  description:"Designed with timeless elegance. A refined silhouette for everyday sophistication.",
  noProducts:"No products found.", featured:"Featured",
  low:"Price: low to high", high:"Price: high to low", name:"Name",
@@ -225,7 +244,17 @@ ar:{
  all:"الكل", shoulder:"حقائب كتف", tote:"حقائب كبيرة",
  crossbody:"حقائب كروس", mini:"حقائب صغيرة",
  remove:"إزالة", checkout:"إتمام الشراء",
- color:"اللون", category:"الفئة",
+ color:"اللون", category:"الفئة", brand:"العلامة التجارية", model:"الموديل",
+ reference:"الرقم المرجعي", ratings:"تقييم", ratingSort:"الأعلى تقييماً",
+ origin:"بلد المنشأ", productionDate:"تاريخ الإنتاج", condition:"الحالة",
+ reviewsTitle:"تقييمات الزبائن", loadingReviews:"جارٍ تحميل التقييمات المعتمدة…",
+ reviewsUnavailable:"التقييمات غير متاحة مؤقتًا.", noReviews:"لا توجد تقييمات معتمدة بعد.",
+ yourRating:"تقييمك", yourReview:"رأيك", reviewPlaceholder:"شاركي تجربتك…",
+ submitReview:"إرسال التقييم", signInToReview:"سجّلي الدخول لإضافة تقييم.",
+ myAccount:"حسابي", invalidReview:"اختاري تقييمًا من 1 إلى 5.",
+ reviewSubmitError:"تعذر إرسال التقييم. حاولي مرة أخرى.",
+ reviewPending:"شكرًا لكِ. تقييمك بانتظار موافقة الإدارة.",
+ appReviewsTitle:"تقييم التطبيق",
  description:"تصميم أنيق وخالد يناسب إطلالتك اليومية.",
  noProducts:"لم يتم العثور على منتجات.", featured:"المميزة",
  low:"السعر: من الأقل للأعلى", high:"السعر: من الأعلى للأقل", name:"الاسم",
@@ -365,13 +394,19 @@ function t(key){
 }
 
 
-function t(key){
- return (translations[lang]||translations.en)[key]||translations.en[key]||key;
-}
-
-function money(price){
+function money(value){
  const usd=document.getElementById("currency").value==="USD";
- return usd?"$"+Number(price||0).toFixed(2):Number(price||0).toFixed(2)+" JOD";
+ const amount = value && typeof value === "object"
+  ? Number(usd ? (value.priceUsd ?? value.price_usd ?? value.price ?? 0) : (value.price ?? value.price_jod ?? 0))
+  : Number(value);
+ return usd ? "$"+amount.toFixed(2) : amount.toFixed(2)+" JOD";
+}
+function escapeHtml(value){
+ return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function safeImageUrl(value){
+ try { const url = new URL(value); return ["https:","http:"].includes(url.protocol) ? url.href : ""; }
+ catch (_) { return ""; }
 }
 
 
@@ -426,10 +461,12 @@ function extra(key){
 }
 
 function setLanguage(value){
- lang=value;
+ lang=translations[value]?value:"en";
+ localStorage.setItem("mbc_language",lang);
+ document.getElementById("language").value=lang;
 
  document.documentElement.lang=value;
- document.documentElement.dir=value==="ar"?"rtl":"ltr";
+ document.documentElement.dir=lang==="ar"?"rtl":"ltr";
 
  document.getElementById("heroTitle").innerHTML=t("hero");
  document.getElementById("heroText").innerHTML=t("text");
@@ -446,6 +483,8 @@ function setLanguage(value){
 
  const footer=document.querySelector("footer");
  if(footer) footer.textContent=t("footer");
+ const appReviewTitle=document.getElementById("appReviewTitle");
+ if(appReviewTitle) appReviewTitle.textContent=t("appReviewsTitle");
 
  document.querySelectorAll("#categoryList button").forEach(button=>{
   button.textContent=t(button.dataset.category.toLowerCase());
@@ -457,17 +496,14 @@ function setLanguage(value){
   sort.options[1].text=t("low");
   sort.options[2].text=t("high");
   sort.options[3].text=t("name");
+  if(sort.options[4]) sort.options[4].text=t("ratingSort");
  }
 
- renderProducts();
-
- if(activeProduct && document.getElementById("modal").classList.contains("show")){
-  openProduct(activeProduct.id);
- }
-
- if(currentDrawer){
-  openDrawer(currentDrawer);
- }
+ loadStoreProducts().then(()=>{
+  if(activeProduct && document.getElementById("modal").classList.contains("show")) openProduct(activeProduct.id);
+  if(currentDrawer) openDrawer(currentDrawer);
+ });
+ loadAppReviews();
 }
 
 // Search in multiple languages
@@ -530,8 +566,13 @@ function matchesSearch(product,query){
 
  if(
   normalizeText(product.name).includes(q) ||
+  normalizeText(product.brand).includes(q) ||
+  normalizeText(product.model).includes(q) ||
+  normalizeText(product.sku).includes(q) ||
   normalizeText(product.category).includes(q) ||
-  normalizeText(product.color).includes(q)
+  normalizeText(product.color).includes(q) ||
+  normalizeText(product.color_ar).includes(q) ||
+  normalizeText(product.description).includes(q)
  ){
   return true;
  }
@@ -550,20 +591,42 @@ function categoryLabel(value){
  return t(value.toLowerCase());
 }
 function renderProducts(){
+ const usd=document.getElementById("currency").value==="USD";
+ products.forEach(p=>p.price=Number(usd?p.price_usd:p.price_jod)||0);
  const query=document.getElementById("search").value;
  let list=products.filter(p=>(category==="All"||p.category===category)&&matchesSearch(p,query));
  const sort=document.getElementById("sort").value;
  if(sort==="low")list.sort((a,b)=>a.price-b.price);
  if(sort==="high")list.sort((a,b)=>b.price-a.price);
  if(sort==="name")list.sort((a,b)=>a.name.localeCompare(b.name));
- document.getElementById("products").innerHTML=list.map(p=>`
- <article class="card">
- <button class="heart" onclick="toggleWish(event,'${p.id}')">${wishlist.includes(p.id)?"♥":"♡"}</button>
- <div class="photo" onclick="openProduct('${p.id}')">${p.image_url?'<img src="'+p.image_url+'" alt="'+p.name+'" style="width:100%;height:100%;object-fit:cover">':'<span>'+bagIcons[products.indexOf(p)%bagIcons.length]+'</span>'}</div>
- <h3 onclick="openProduct('${p.id}')">${p.name}</h3><div class="price">${money(p.price)}</div>
- <div class="card-actions"><button onclick="addCart('${p.id}')">${t("add")}</button><button onclick="openProduct('${p.id}')">${t("details")}</button></div>
- </article>`).join("")||`<p>${t("noProducts")}</p>`;
- document.getElementById("cartCount").textContent=cart.reduce((s,x)=>s+x.qty,0);
+ if(sort==="rating")list.sort((a,b)=>Number(b.rating_average||0)-Number(a.rating_average||0)||Number(b.rating_count||0)-Number(a.rating_count||0));
+ document.getElementById("products").innerHTML=list.map(p=>{
+  const img=safeImageUrl(p.image_url);
+  const brandModel=[p.brand,p.model].filter(Boolean).map(escapeHtml).join(" · ");
+  const reference=p.sku?'<div class="product-meta">'+t("reference")+': '+escapeHtml(p.sku)+'</div>':"";
+  const colorLine=p.color?'<div class="product-meta">'+t("color")+': '+escapeHtml(p.color)+'</div>':"";
+  const originLine=p.origin_country?'<div class="product-meta">'+t("origin")+': '+escapeHtml(p.origin_country)+'</div>':"";
+  const ratingLine=Number(p.rating_count)>0?'<div class="rating-line">★ '+Number(p.rating_average||0).toFixed(1)+' <span>('+Number(p.rating_count)+' '+t("ratings")+')</span></div>':"";
+  const photo=img?'<img src="'+escapeHtml(img)+'" alt="'+escapeHtml(p.name)+'" style="width:100%;height:100%;object-fit:cover">':p.icon;
+  const old=Number(p.discount_percent)>0?'<div class="old-price">'+money({price:p.base_price_jod,priceUsd:p.base_price_usd})+'</div>':'';
+  return `
+  <article class="card">
+   <button class="heart" onclick="toggleWish(event,'${p.id}')">${wishlist.includes(p.id)?"♥":"♡"}</button>
+   <div class="photo" onclick="openProduct('${p.id}')"><span>${photo}</span></div>
+   <h3 onclick="openProduct('${p.id}')">${escapeHtml(p.name)}</h3>
+   ${brandModel?'<div class="product-meta">'+brandModel+'</div>':""}
+   ${reference}${colorLine}${originLine}${ratingLine}
+   ${p.is_demo?'<span class="demo-tag">DEMO SAMPLE · NOT REAL STOCK</span>':""}
+   <div class="price">${money(p)}</div>
+   ${old}${Number(p.discount_percent)>0?'<div class="discount-pill">'+Number(p.discount_percent)+'% OFF</div>':''}
+   <div class="stock-note">${Number(p.stock)>0?Number(p.stock)+" in stock":"Out of stock"}</div>
+   <div class="card-actions">
+    <button ${Number(p.stock)>0?"":"disabled"} onclick="addCart('${p.id}')">${t("add")}</button>
+    <button onclick="openProduct('${p.id}')">${t("details")}</button>
+   </div>
+  </article>`;
+ }).join("")||`<p>${t("noProducts")}</p>`;
+ document.getElementById("cartCount").textContent=cart.reduce((sum,x)=>sum+x.qty,0);
  document.getElementById("wishCount").textContent=wishlist.length;
 }
 
@@ -579,44 +642,123 @@ function filterCategory(value,button){
 }
 
 function toggleWish(e,id){
- if(e) e.stopPropagation();
-
- wishlist=wishlist.includes(id)
-  ?wishlist.filter(x=>x!==id)
-  :[...wishlist,id];
-
+ if(e)e.stopPropagation();
+ if(!products.some(p=>p.id===id))return;
+ wishlist=wishlist.includes(id)?wishlist.filter(x=>x!==id):[...wishlist,id];
+ localStorage.setItem("mbc_wishlist",JSON.stringify(wishlist));
  renderProducts();
+ if(currentDrawer==="wishlist")openDrawer("wishlist");
 }
 
 function addCart(id){
+ const product=products.find(p=>p.id===id);
+ if(!product){alert("This product is no longer available.");return;}
+ const maxStock=Math.max(0,Number(product.stock)||0);
  const found=cart.find(x=>x.id===id);
-
+ if(maxStock<1 || (found?found.qty:0)>=maxStock){alert("This item is currently out of stock or the available quantity is in your bag.");return;}
  if(found) found.qty++;
  else cart.push({id,qty:1});
-
+ sessionStorage.setItem("mbc_cart",JSON.stringify(cart));
  renderProducts();
+ if(currentDrawer==="cart")openDrawer("cart");
 }
 
-async function openProduct(id){
- activeProduct=products.find(p=>String(p.id)===String(id));if(!activeProduct)return;
- const {data:reviews}=await db.from("reviews").select("rating,comment,created_at").eq("review_type","product").eq("product_id",activeProduct.id).eq("status","approved").order("created_at",{ascending:false});
- const reviewHtml=(reviews||[]).map(r=>'<div style="border-top:1px solid #eee;padding:10px 0"><b>'+'★'.repeat(r.rating)+'</b><p>'+escapeHtml(r.comment||"")+'</p></div>').join("")||'<p class="hint">No approved reviews yet.</p>';
+function openProduct(id){
+ activeProduct=products.find(p=>p.id===id);
+ if(!activeProduct)return;
+ const photo=safeImageUrl(activeProduct.image_url);
+ const image=photo
+  ?'<img src="'+escapeHtml(photo)+'" alt="'+escapeHtml(activeProduct.name)+'" style="width:100%;height:100%;object-fit:contain;background:#f4efe8">'
+  :'<div style="font-size:160px;display:grid;place-items:center;height:100%;background:#f4efe8">👜</div>';
+ const discount=Number(activeProduct.discount_percent)||0;
+ const oldPrice=discount>0
+  ?'<div class="old-price">'+money({price:activeProduct.base_price_jod,priceUsd:activeProduct.base_price_usd})+'</div>'
+  :'';
  document.getElementById("detailContent").innerHTML=`
- <div><div class="viewer" style="height:420px;background:#f4efe8">${activeProduct.image_url?'<img src="'+activeProduct.image_url+'" alt="'+escapeHtml(activeProduct.name)+'" style="width:100%;height:100%;object-fit:contain">':'<span style="font-size:130px">👜</span>'}</div></div>
- <div><div class="eyebrow">My Brand Closet · EXCLUSIVE</div><h2>${escapeHtml(activeProduct.name)}</h2><div class="detail-price">${money(activeProduct.price)}</div>
- <p>${escapeHtml(activeProduct.description||t("description"))}</p>
- <p><b>Brand:</b> ${escapeHtml(activeProduct.brand||"Not specified")}</p><p><b>Model:</b> ${escapeHtml(activeProduct.model||"Not specified")}</p>
- <p><b>Country of origin:</b> ${escapeHtml(activeProduct.origin_country||"Not specified")}</p><p><b>Production date:</b> ${escapeHtml(activeProduct.production_date||"Not specified")}</p>
- <p><b>Color:</b> ${escapeHtml(activeProduct.color||"Not specified")}</p><p><b>Condition:</b> ${escapeHtml(activeProduct.condition_status||"Not specified")}</p>
- <p><b>Category:</b> ${escapeHtml(activeProduct.category||"")}</p>
- <button class="primary" onclick="addCart('${activeProduct.id}');closeModal()">${t("add")}</button>
- <button class="primary" style="background:white;color:#302820;border:1px solid;margin-top:10px" onclick="toggleWish(null,'${activeProduct.id}');openProduct('${activeProduct.id}')">♡ ${extra("addWish")}</button>
- <h3>Customer reviews</h3>${reviewHtml}
- <div class="review-form"><h4>Write a review</h4><input id="productReviewEmail" type="email" placeholder="Email address"><input id="productReviewPassword" type="password" placeholder="Password">
- <button onclick="customerSignIn('productReview')">Sign in</button><button onclick="customerSignUp('productReview')">Create account</button>
- <select id="productReviewRating"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select>
- <textarea id="productReviewComment" rows="3" placeholder="Your review"></textarea><button class="primary" onclick="submitReview('product','${activeProduct.id}','productReview')">Submit review</button><p class="hint">Reviews appear after admin approval.</p></div></div>`;
+  <div>
+   <div class="viewer" style="height:420px;background:#f4efe8;overflow:hidden">${image}</div>
+  </div>
+  <div>
+   <div class="eyebrow">My Brand Closet · EXCLUSIVE</div>
+   ${activeProduct.is_demo?'<span class="demo-tag">DEMO SAMPLE · NOT FOR REAL SALE</span>':""}
+   <h2>${escapeHtml(activeProduct.name)}</h2>
+   <div class="detail-price">${money(activeProduct)}</div>
+   ${discount>0?`<div class="discount-pill">${discount}% OFF</div>`:""}
+   ${oldPrice}
+   <p>${escapeHtml(activeProduct.description || t("description"))}</p>
+   ${activeProduct.brand ? '<p><b>'+t("brand")+':</b> '+escapeHtml(activeProduct.brand)+'</p>' : ""}
+   ${activeProduct.model ? '<p><b>'+t("model")+':</b> '+escapeHtml(activeProduct.model)+'</p>' : ""}
+   ${activeProduct.sku ? '<p><b>'+t("reference")+':</b> '+escapeHtml(activeProduct.sku)+'</p>' : ""}
+   ${activeProduct.color ? '<p><b>'+t("color")+':</b> '+escapeHtml(activeProduct.color)+'</p>' : ""}
+   ${activeProduct.origin_country ? '<p><b>'+t("origin")+':</b> '+escapeHtml(activeProduct.origin_country)+'</p>' : ""}
+   ${activeProduct.production_date ? '<p><b>'+t("productionDate")+':</b> '+escapeHtml(activeProduct.production_date)+'</p>' : ""}
+   ${activeProduct.condition_status ? '<p><b>'+t("condition")+':</b> '+escapeHtml(activeProduct.condition_status)+'</p>' : ""}
+   <section class="product-reviews" id="productReviews"><h3>${t("reviewsTitle")}</h3><p>${t("loadingReviews")}</p></section>
+   ${Number(activeProduct.rating_count)>0 ? '<p class="rating-line">★ '+Number(activeProduct.rating_average||0).toFixed(1)+' <span>('+Number(activeProduct.rating_count)+' '+t("ratings")+')</span></p>' : ""}
+   <p><b>${t("category")}:</b> ${escapeHtml(categoryLabel(activeProduct.category))}</p>
+   <p class="stock-note">${Number(activeProduct.stock)>0?Number(activeProduct.stock)+" in stock":"Currently out of stock"}</p>
+   <button class="primary" ${Number(activeProduct.stock)>0?"":"disabled"} onclick="addCart('${activeProduct.id}');closeModal()">
+    ${t("add")}
+   </button>
+   <button class="primary" style="background:white;color:#302820;border:1px solid;margin-top:10px"
+    onclick="toggleWish(null,'${activeProduct.id}');openProduct('${activeProduct.id}')">
+    ♡ ${extra("addWish")}
+   </button>
+  </div>
+ `;
  document.getElementById("modal").classList.add("show");
+ loadProductReviews(activeProduct.id);
+}
+
+
+async function loadProductReviews(productId){
+ const host=document.getElementById("productReviews");if(!host)return;
+ const {data:reviews,error}=await storeDb.from("reviews").select("id,rating,comment,created_at").eq("review_type","product").eq("product_id",productId).eq("status","approved").order("created_at",{ascending:false}).limit(20);
+ const {data:{user}}=await storeDb.auth.getUser();
+ const heading='<h3>'+t("reviewsTitle")+'</h3>';
+ if(error){host.innerHTML=heading+'<p>'+t("reviewsUnavailable")+'</p>';return;}
+ const cards=(reviews||[]).map(r=>'<article class="review-entry"><div class="rating-line">★ '+Number(r.rating)+'/5</div><p>'+escapeHtml(r.comment||"")+'</p><small>'+new Date(r.created_at).toLocaleDateString()+'</small></article>').join("");
+ const form=user
+  ? '<form id="productReviewForm" onsubmit="submitProductReview(event,\''+productId+'\')"><label>'+t("yourRating")+'</label><select id="reviewRating" required><option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option><option value="2">2 ★</option><option value="1">1 ★</option></select><label>'+t("yourReview")+'</label><textarea id="reviewComment" maxlength="1500" rows="3" placeholder="'+t("reviewPlaceholder")+'"></textarea><button type="submit" class="primary">'+t("submitReview")+'</button><p id="reviewStatus" class="small"></p></form>'
+  : '<p class="small">'+t("signInToReview")+' <a href="./account.html">'+t("myAccount")+'</a></p>';
+ host.innerHTML=heading+(cards||'<p class="small">'+t("noReviews")+'</p>')+form;
+}
+async function submitProductReview(event,productId){
+ event.preventDefault();
+ const status=document.getElementById("reviewStatus");
+ const {data:{user},error:authError}=await storeDb.auth.getUser();
+ if(authError||!user){if(status)status.textContent=t("signInToReview");return;}
+ const rating=Number(document.getElementById("reviewRating").value);
+ const comment=document.getElementById("reviewComment").value.trim();
+ if(!Number.isInteger(rating)||rating<1||rating>5){if(status)status.textContent=t("invalidReview");return;}
+ const {error}=await storeDb.from("reviews").insert({review_type:"product",product_id:productId,user_id:user.id,rating,comment:comment||null,status:"pending"});
+ if(error){if(status)status.textContent=t("reviewSubmitError");return;}
+ if(status)status.textContent=t("reviewPending");
+ document.getElementById("productReviewForm").reset();
+}
+async function loadAppReviews(){
+ const host=document.getElementById("appReviews");if(!host)return;
+ const {data:reviews,error}=await storeDb.from("reviews").select("id,rating,comment,created_at").eq("review_type","app").is("product_id",null).eq("status","approved").order("created_at",{ascending:false}).limit(20);
+ const {data:{user}}=await storeDb.auth.getUser();
+ if(error){host.textContent=t("reviewsUnavailable");return;}
+ const cards=(reviews||[]).map(r=>'<article class="review-entry"><div class="rating-line">★ '+Number(r.rating)+'/5</div><p>'+escapeHtml(r.comment||"")+'</p></article>').join("");
+ const form=user
+  ? '<form id="appReviewForm" onsubmit="submitAppReview(event)"><label>'+t("yourRating")+'</label><select id="appReviewRating"><option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option><option value="2">2 ★</option><option value="1">1 ★</option></select><label>'+t("yourReview")+'</label><textarea id="appReviewComment" maxlength="1500" rows="3" placeholder="'+t("reviewPlaceholder")+'"></textarea><button type="submit" class="primary">'+t("submitReview")+'</button><p id="appReviewStatus" class="small"></p></form>'
+  : '<p class="small">'+t("signInToReview")+' <a href="./account.html">'+t("myAccount")+'</a></p>';
+ host.innerHTML=(cards||'<p class="small">'+t("noReviews")+'</p>')+form;
+}
+async function submitAppReview(event){
+ event.preventDefault();
+ const status=document.getElementById("appReviewStatus");
+ const {data:{user},error:authError}=await storeDb.auth.getUser();
+ if(authError||!user){if(status)status.textContent=t("signInToReview");return;}
+ const rating=Number(document.getElementById("appReviewRating").value);
+ const comment=document.getElementById("appReviewComment").value.trim();
+ if(!Number.isInteger(rating)||rating<1||rating>5){if(status)status.textContent=t("invalidReview");return;}
+ const {error}=await storeDb.from("reviews").insert({review_type:"app",product_id:null,user_id:user.id,rating,comment:comment||null,status:"pending"});
+ if(error){if(status)status.textContent=t("reviewSubmitError");return;}
+ if(status)status.textContent=t("reviewPending");
+ document.getElementById("appReviewForm").reset();
 }
 function closeModal(){
  document.getElementById("modal").classList.remove("show");
@@ -624,56 +766,36 @@ function closeModal(){
 
 function openDrawer(type){
  currentDrawer=type;
-
  const drawer=document.getElementById("drawer");
  drawer.classList.add("open");
-
- document.getElementById("drawerTitle").textContent=
-  type==="cart"?t("bag"):t("wish");
-
+ document.getElementById("drawerTitle").textContent=type==="cart"?t("bag"):t("wish");
  const items=type==="cart"
-  ?cart.map(x=>({...products.find(p=>p.id===x.id),qty:x.qty}))
-  :wishlist.map(id=>({...products.find(p=>p.id===id),qty:1}));
-
+  ?cart.map(x=>{const p=products.find(p=>p.id===x.id);return p?{...p,qty:x.qty}:null;}).filter(Boolean)
+  :wishlist.map(id=>{const p=products.find(p=>p.id===id);return p?{...p,qty:1}:null;}).filter(Boolean);
  let html=items.length?items.map(p=>`
   <div class="cart-row">
-   <div class="cart-icon">${p.icon}</div>
-
+   <div class="cart-icon">${p.image_url?'<img src="'+escapeHtml(safeImageUrl(p.image_url))+'" alt="" style="width:64px;height:64px;object-fit:cover">':p.icon}</div>
    <div style="flex:1">
-    <b>${p.name}</b>
-
-    <p>${money(p.price)} ${p.qty>1?" × "+p.qty:""}</p>
-
-    <button onclick="${
-     type==="cart"
-      ?`removeCart(${p.id})`
-      :`toggleWish(null,${p.id});openDrawer('wishlist')`
-    }">${t("remove")}</button>
+    <b>${escapeHtml(p.name)}</b>
+    ${p.is_demo?'<span class="demo-tag">DEMO</span>':""}
+    <p>${money(p)} ${p.qty>1?" × "+p.qty:""}</p>
+    <button onclick="${type==="cart"?`removeCart('${p.id}')`:`toggleWish(null,'${p.id}');openDrawer('wishlist')`}">${t("remove")}</button>
    </div>
   </div>
  `).join(""):`<div class="empty">${t("empty")}</div>`;
-
  if(type==="cart"&&items.length){
-  let total=items.reduce((s,p)=>s+p.price*p.qty,0);
-
+  const total={price:items.reduce((sum,p)=>sum+p.price*p.qty,0),priceUsd:items.reduce((sum,p)=>sum+Number(p.priceUsd??p.price)*p.qty,0)};
   html+=`
-   <div class="total">
-    <span>${t("total")}</span>
-    <b>${money(total)}</b>
-   </div>
-
-   <button class="primary" style="width:100%"
-    onclick="alert('Checkout will be connected to a secure order system in the next stage.')">
-    ${t("checkout")}
-   </button>
+   <div class="total"><span>${t("total")}</span><b>${money(total)}</b></div>
+   <button class="primary" style="width:100%" onclick="sessionStorage.setItem('mbc_cart',JSON.stringify(cart));location.href='./checkout.html'">${t("checkout")}</button>
   `;
  }
-
  document.getElementById("drawerContent").innerHTML=html;
 }
 
 function removeCart(id){
  cart=cart.filter(x=>x.id!==id);
+ sessionStorage.setItem("mbc_cart",JSON.stringify(cart));
  renderProducts();
  openDrawer("cart");
 }
@@ -683,37 +805,41 @@ function closeDrawer(){
  currentDrawer=null;
 }
 
+renderProducts();
 
-function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-async function loadProducts(){
- const {data,error}=await db.from("products").select("*,categories(name)").eq("is_active",true).order("created_at",{ascending:false});
- if(error){document.getElementById("products").textContent="Unable to load products: "+error.message;return;}
- const usd=document.getElementById("currency").value==="USD";
- products.splice(0,products.length,...(data||[]).map(p=>({...p,price:Number(usd?p.price_usd:p.price_jod),category:p.categories?.name||"",icon:"👜"})));
+const storeDb=window.supabase.createClient(STORE_CONFIG.supabaseUrl,STORE_CONFIG.supabasePublishableKey);
+async function loadStoreProducts(){
+ const result=await storeDb.from("products")
+  .select("id,name,name_ar,description,description_ar,brand,model,sku,color,color_ar,origin_country,production_date,condition_status,rating_average,rating_count,price_jod,price_usd,discount_percent,stock,image_url,category_id,is_active")
+  .eq("is_active",true).order("created_at",{ascending:false});
+ if(result.error){document.getElementById("products").textContent="Unable to load products right now. Please try again later.";return;}
+ const cats=await storeDb.from("categories").select("id,name,name_ar").eq("is_active",true);
+ const names=new Map((cats.data||[]).map(c=>[c.id,lang==="ar"?(c.name_ar||c.name):c.name]));
+ products=(result.data||[]).map(p=>{
+  const categoryName=(names.get(p.category_id)||"Other");
+  const n=String(categoryName).toLowerCase();
+  const c=n.includes("shoulder")||n.includes("كتف")?"Shoulder":
+   n.includes("tote")||n.includes("كبيرة")?"Tote":
+   n.includes("cross")||n.includes("كروس")?"Crossbody":
+   n.includes("mini")||n.includes("صغيرة")?"Mini":"All";
+  const discount=Math.max(0,Math.min(100,Number(p.discount_percent)||0));
+  const baseJod=Number(p.price_jod)||0,baseUsd=Number(p.price_usd)||0;
+  return {...p,name_en:p.name,description_en:p.description,name:lang==="ar"?(p.name_ar||p.name):p.name,description:lang==="ar"?(p.description_ar||p.description):p.description,category:c,color:lang==="ar"?(p.color_ar||p.color||""):(p.color||p.color_ar||""),icon:"👜",discount_percent:discount,
+   base_price_jod:baseJod,base_price_usd:baseUsd,
+   price_jod:Math.round((baseJod*(1-discount/100)+Number.EPSILON)*100)/100,
+   price_usd:Math.round((baseUsd*(1-discount/100)+Number.EPSILON)*100)/100,
+   price:Math.round((baseJod*(1-discount/100)+Number.EPSILON)*100)/100,
+   priceUsd:Math.round((baseUsd*(1-discount/100)+Number.EPSILON)*100)/100};
+ });
+ const savedWish=JSON.parse(localStorage.getItem("mbc_wishlist")||"[]");
+ if(Array.isArray(savedWish))wishlist=savedWish.filter(id=>products.some(p=>p.id===id));
  renderProducts();
 }
-async function customerSignIn(prefix=""){
- const {error}=await db.auth.signInWithPassword({email:document.getElementById(prefix+"reviewEmail").value.trim(),password:document.getElementById(prefix+"reviewPassword").value});
- if(error)alert(error.message);else alert("Signed in. You can submit your review.");
-}
-async function customerSignUp(prefix=""){
- const {data,error}=await db.auth.signUp({email:document.getElementById(prefix+"reviewEmail").value.trim(),password:document.getElementById(prefix+"reviewPassword").value});
- if(error)alert(error.message);else alert(data.session?"Account created.":"Check your email to confirm your account, then sign in.");
-}
-async function submitReview(type,productId=null,prefix=""){
- const {data:{user}}=await db.auth.getUser();if(!user){alert("Please sign in or create an account first.");return;}
- const rating=Number(document.getElementById(prefix+"reviewRating").value),comment=document.getElementById(prefix+"reviewComment").value.trim();
- const {error}=await db.from("reviews").insert({review_type:type,product_id:productId,user_id:user.id,rating,comment,status:"pending"});
- if(error){alert(error.message);return;}alert("Your review was sent to the admin for approval.");
- if(type==="product"&&activeProduct)openProduct(activeProduct.id);
-}
-async function loadAppReviews(){
- const {data}=await db.from("reviews").select("rating,comment,created_at").eq("review_type","app").eq("status","approved").order("created_at",{ascending:false});
- document.getElementById("appReviewList").innerHTML=(data||[]).map(r=>'<p>'+'★'.repeat(r.rating)+' '+escapeHtml(r.comment||"")+'</p>').join("")||'<p>No approved app reviews yet.</p>';
- document.getElementById("appReviewForm").innerHTML='<input id="reviewEmail" type="email" placeholder="Email address"><input id="reviewPassword" type="password" placeholder="Password"><button onclick="customerSignIn()">Sign in</button><button onclick="customerSignUp()">Create account</button><select id="reviewRating"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select><textarea id="reviewComment" rows="3" placeholder="Tell us about your experience"></textarea><button class="primary" onclick="submitReview(\'app\')">Submit app review</button><p class="hint">Reviews appear after admin approval.</p>';
-}
 
-loadProducts();loadAppReviews();
+const initialLanguage=lang;
+setLanguage(initialLanguage);
+
 </script>
+
 </body>
 </html>
