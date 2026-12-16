@@ -303,7 +303,7 @@ async function loadProducts(){
    p.origin_country||"",
    p.production_date||"",
    p.condition_status||"",
-   "Rating: "+Number(p.rating_average||0).toFixed(1)+"/5 ("+Number(p.rating_count||0)+")
+   "Rating: "+Number(p.rating_average||0).toFixed(1)+"/5 ("+Number(p.rating_count||0)+")"
   ].filter(Boolean).join(" · ");
 
   const status=document.createElement("div");
