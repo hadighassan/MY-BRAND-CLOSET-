@@ -555,14 +555,33 @@ function renderProducts(){
  const sort=document.getElementById("sort").value;
  if(sort==="low")list.sort((a,b)=>a.price-b.price);
  if(sort==="high")list.sort((a,b)=>b.price-a.price);
- if(sort==="name")list.sort((a,b)=>a.name.localeCompare(b.name));
- document.getElementById("products").innerHTML=list.map(p=>`
- <article class="card">
- <button class="heart" onclick="toggleWish(event,'${p.id}')">${wishlist.includes(p.id)?"♥":"♡"}</button>
- <div class="photo" onclick="openProduct('${p.id}')">${p.image_url?'<img src="'+p.image_url+'" alt="'+p.name+'" style="width:100%;height:100%;object-fit:cover">':'<span>'+bagIcons[products.indexOf(p)%bagIcons.length]+'</span>'}</div>
- <h3 onclick="openProduct('${p.id}')">${p.name}</h3><div class="price">${money(p.price)}</div>
- <div class="card-actions"><button onclick="addCart('${p.id}')">${t("add")}</button><button onclick="openProduct('${p.id}')">${t("details")}</button></div>
- </article>`).join("")||`<p>${t("noProducts")}</p>`;
+ if(sort==="name")list.sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
+ const host=document.getElementById("products");
+ host.replaceChildren();
+ if(!list.length){
+  const empty=document.createElement("p");empty.textContent=t("noProducts");host.appendChild(empty);
+ }
+ list.forEach(p=>{
+  const card=document.createElement("article");card.className="card";
+  const heart=document.createElement("button");heart.className="heart";
+  heart.textContent=wishlist.includes(p.id)?"♥":"♡";
+  heart.addEventListener("click",event=>toggleWish(event,p.id));
+  const photo=document.createElement("div");photo.className="photo";
+  photo.addEventListener("click",()=>openProduct(p.id));
+  const imageUrl=safeImageUrl(p.image_url);
+  if(imageUrl){
+   const img=document.createElement("img");img.src=imageUrl;img.alt=String(p.name||"Product");
+   img.style.cssText="width:100%;height:100%;object-fit:cover";photo.appendChild(img);
+  }else{
+   const icon=document.createElement("span");icon.textContent=bagIcons[products.indexOf(p)%bagIcons.length];photo.appendChild(icon);
+  }
+  const title=document.createElement("h3");title.textContent=String(p.name||"");title.addEventListener("click",()=>openProduct(p.id));
+  const price=document.createElement("div");price.className="price";price.textContent=money(p.price);
+  const actions=document.createElement("div");actions.className="card-actions";
+  const add=document.createElement("button");add.textContent=t("add");add.addEventListener("click",()=>addCart(p.id));
+  const details=document.createElement("button");details.textContent=t("details");details.addEventListener("click",()=>openProduct(p.id));
+  actions.append(add,details);card.append(heart,photo,title,price,actions);host.appendChild(card);
+ });
  document.getElementById("cartCount").textContent=cart.reduce((s,x)=>s+x.qty,0);
  document.getElementById("wishCount").textContent=wishlist.length;
 }
@@ -602,7 +621,7 @@ async function openProduct(id){
  const {data:reviews}=await db.from("reviews").select("rating,comment,created_at").eq("review_type","product").eq("product_id",activeProduct.id).eq("status","approved").order("created_at",{ascending:false});
  const reviewHtml=(reviews||[]).map(r=>'<div style="border-top:1px solid #eee;padding:10px 0"><b>'+'★'.repeat(r.rating)+'</b><p>'+escapeHtml(r.comment||"")+'</p></div>').join("")||'<p class="hint">No approved reviews yet.</p>';
  document.getElementById("detailContent").innerHTML=`
- <div><div class="viewer" style="height:420px;background:#f4efe8">${activeProduct.image_url?'<img src="'+activeProduct.image_url+'" alt="'+escapeHtml(activeProduct.name)+'" style="width:100%;height:100%;object-fit:contain">':'<span style="font-size:130px">👜</span>'}</div></div>
+ <div><div class="viewer" style="height:420px;background:#f4efe8">${safeImageUrl(activeProduct.image_url)?'<img src="'+escapeHtml(safeImageUrl(activeProduct.image_url))+'" alt="'+escapeHtml(activeProduct.name)+'" style="width:100%;height:100%;object-fit:contain">':'<span style="font-size:130px">👜</span>'}</div></div>
  <div><div class="eyebrow">My Brand Closet · EXCLUSIVE</div><h2>${escapeHtml(activeProduct.name)}</h2><div class="detail-price">${money(activeProduct.price)}</div>
  <p>${escapeHtml(activeProduct.description||t("description"))}</p>
  <p><b>Brand:</b> ${escapeHtml(activeProduct.brand||"Not specified")}</p><p><b>Model:</b> ${escapeHtml(activeProduct.model||"Not specified")}</p>
@@ -624,52 +643,38 @@ function closeModal(){
 
 function openDrawer(type){
  currentDrawer=type;
-
- const drawer=document.getElementById("drawer");
- drawer.classList.add("open");
-
- document.getElementById("drawerTitle").textContent=
-  type==="cart"?t("bag"):t("wish");
-
- const items=type==="cart"
-  ?cart.map(x=>({...products.find(p=>p.id===x.id),qty:x.qty}))
-  :wishlist.map(id=>({...products.find(p=>p.id===id),qty:1}));
-
- let html=items.length?items.map(p=>`
-  <div class="cart-row">
-   <div class="cart-icon">${p.icon}</div>
-
-   <div style="flex:1">
-    <b>${p.name}</b>
-
-    <p>${money(p.price)} ${p.qty>1?" × "+p.qty:""}</p>
-
-    <button onclick="${
-     type==="cart"
-      ?`removeCart(${p.id})`
-      :`toggleWish(null,${p.id});openDrawer('wishlist')`
-    }">${t("remove")}</button>
-   </div>
-  </div>
- `).join(""):`<div class="empty">${t("empty")}</div>`;
-
- if(type==="cart"&&items.length){
-  let total=items.reduce((s,p)=>s+p.price*p.qty,0);
-
-  html+=`
-   <div class="total">
-    <span>${t("total")}</span>
-    <b>${money(total)}</b>
-   </div>
-
-   <button class="primary" style="width:100%"
-    onclick="alert('Checkout will be connected to a secure order system in the next stage.')">
-    ${t("checkout")}
-   </button>
-  `;
+ const drawer=document.getElementById("drawer");drawer.classList.add("open");
+ document.getElementById("drawerTitle").textContent=type==="cart"?t("bag"):t("wish");
+ const source=type==="cart"?cart.map(x=>({...products.find(p=>String(p.id)===String(x.id)),qty:x.qty})).filter(p=>p.id):wishlist.map(id=>({...products.find(p=>String(p.id)===String(id)),qty:1})).filter(p=>p.id);
+ const host=document.getElementById("drawerContent");host.replaceChildren();
+ if(!source.length){
+  const empty=document.createElement("div");empty.className="empty";empty.textContent=t("empty");host.appendChild(empty);
+ }else{
+  source.forEach(p=>{
+   const row=document.createElement("div");row.className="cart-row";
+   const icon=document.createElement("div");icon.className="cart-icon";icon.textContent=p.icon||"👜";
+   const info=document.createElement("div");info.style.flex="1";
+   const name=document.createElement("b");name.textContent=String(p.name||"");
+   const price=document.createElement("p");price.textContent=money(p.price)+(p.qty>1?" × "+p.qty:"");
+   const remove=document.createElement("button");remove.textContent=t("remove");
+   remove.addEventListener("click",()=>{
+    if(type==="cart")removeCart(p.id);
+    else{toggleWish(null,p.id);openDrawer("wishlist");}
+   });
+   info.append(name,price,remove);row.append(icon,info);host.appendChild(row);
+  });
  }
-
- document.getElementById("drawerContent").innerHTML=html;
+ if(type==="cart"&&source.length){
+  const total=source.reduce((sum,p)=>sum+(Number(p.price)||0)*(Number(p.qty)||1),0);
+  const totalRow=document.createElement("div");totalRow.className="total";
+  const label=document.createElement("span");label.textContent=t("total");
+  const amount=document.createElement("b");amount.textContent=money(total);
+  totalRow.append(label,amount);host.appendChild(totalRow);
+  const checkout=document.createElement("button");checkout.className="primary";checkout.style.width="100%";
+  checkout.textContent=t("checkout");
+  checkout.addEventListener("click",()=>alert("Checkout will be connected to a secure order system in the next stage."));
+  host.appendChild(checkout);
+ }
 }
 
 function removeCart(id){
@@ -685,6 +690,12 @@ function closeDrawer(){
 
 
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function safeImageUrl(value){
+ try{
+  const url=new URL(String(value||""),window.location.origin);
+  return url.protocol==="http:"||url.protocol==="https:" ? url.href : "";
+ }catch{return "";}
+}
 async function loadProducts(){
  const {data,error}=await db.from("products").select("*,categories(name)").eq("is_active",true).order("created_at",{ascending:false});
  if(error){document.getElementById("products").textContent="Unable to load products: "+error.message;return;}
