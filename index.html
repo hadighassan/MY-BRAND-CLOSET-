@@ -91,6 +91,7 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
  .viewer{height:300px}
 }
 @media(max-width:390px){.products{grid-template-columns:1fr}}
+.instagram-contact{display:inline-flex;align-items:center;gap:9px;margin:16px 0 0 12px;padding:14px 20px;border:1px solid var(--gold);color:var(--ink);text-decoration:none;font-size:13px;letter-spacing:1px;transition:background .2s,color .2s}.instagram-contact:hover{background:var(--ink);color:#fff}footer a{display:inline-block;margin-top:18px;color:#fff;text-decoration:none;border:1px solid #ad8b63;padding:11px 18px;letter-spacing:1px}footer a:hover{background:#ad8b63}
 </style>
 
 </head>
@@ -141,6 +142,7 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
   <h1 id="heroTitle">Carry Your<br>Own Story.</h1>
   <p id="heroText">Discover pieces that make every moment special.</p>
   <button class="primary" onclick="document.getElementById('collection').scrollIntoView({behavior:'smooth'})" id="shopButton">EXPLORE COLLECTION</button>
+  <a class="instagram-contact" href="https://www.instagram.com/my_brand_closet/" target="_blank" rel="noopener noreferrer" aria-label="Contact My Brand Closet on Instagram"><span aria-hidden="true">◎</span> CONTACT US ON INSTAGRAM</a>
  </div>
  <div class="hero-art"><img class="hero-logo" src="./brand-logo.webp" alt="My Brand Closet official logo"></div>
 </section>
@@ -166,7 +168,7 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
  <div class="section-head"><h2 class="section-title" id="appReviewTitle">App reviews</h2></div>
  <div id="appReviews"><p class="small">Loading approved reviews…</p></div>
 </section>
-<footer>My Brand Closet · TIMELESS ELEGANCE</footer>
+<footer>My Brand Closet · TIMELESS ELEGANCE<br><a href="https://www.instagram.com/my_brand_closet/" target="_blank" rel="noopener noreferrer" aria-label="Follow My Brand Closet on Instagram">◎ &nbsp; Follow us on Instagram</a></footer>
 
 <div class="overlay" id="modal" onclick="if(event.target===this)closeModal()">
  <div class="panel">
