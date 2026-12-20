@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="index,follow">
-<title>My Brand Closet | Luxury Handbags</title>
+<title>My Brand Closet | Fashion & Lifestyle</title>
 <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./store-config.js"></script>
@@ -139,31 +139,17 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
  <div>
   <div class="eyebrow" id="eyebrow">THE ART OF ELEGANCE</div>
   <h1 id="heroTitle">Carry Your<br>Own Story.</h1>
-  <p id="heroText">Discover timeless handbags crafted for<br>the moments that matter.</p>
+  <p id="heroText">Discover pieces that make every moment special.</p>
   <button class="primary" onclick="document.getElementById('collection').scrollIntoView({behavior:'smooth'})" id="shopButton">EXPLORE COLLECTION</button>
  </div>
  <div class="hero-art"><img class="hero-logo" src="./brand-logo.webp" alt="My Brand Closet official logo"></div>
-</section>
-
-<section class="categories">
- <div class="eyebrow">DISCOVER YOUR STYLE</div>
- <h2 id="categoryTitle">Shop by Category</h2>
- 
-<div class="category-list" id="categoryList">
-  <button class="active" data-category="All" onclick="filterCategory('All',this)">All</button>
-  <button data-category="Shoulder" onclick="filterCategory('Shoulder',this)">Shoulder</button>
-  <button data-category="Tote" onclick="filterCategory('Tote',this)">Tote</button>
-  <button data-category="Crossbody" onclick="filterCategory('Crossbody',this)">Crossbody</button>
-  <button data-category="Mini" onclick="filterCategory('Mini',this)">Mini Bags</button>
-</div>
-
 </section>
 
 <section class="section" id="collection">
  <div class="section-head">
   <h2 class="section-title" id="collectionTitle">Our Collection</h2>
   <div class="filters">
-   <input id="search" placeholder="Search handbags..." oninput="renderProducts()">
+   <input id="search" placeholder="Search products..." oninput="renderProducts()">
    <select id="sort" onchange="renderProducts()">
     <option value="featured">Featured</option>
     <option value="low">Price: low to high</option>
@@ -200,21 +186,19 @@ footer{background:var(--ink);color:white;text-align:center;padding:40px;letter-s
 <script>
 let products=[];
 
-let cart=[];try{cart=JSON.parse(sessionStorage.getItem("mbc_cart")||"[]")}catch{cart=[]}let wishlist=[],category="All",activeProduct=null;
+let cart=[];try{cart=JSON.parse(sessionStorage.getItem("mbc_cart")||"[]")}catch{cart=[]}let wishlist=[],activeProduct=null;
 let lang=localStorage.getItem("mbc_language")||"en";
 
 const translations = {
 en:{
  hero:"Carry Your<br>Own Story.",
- text:"Discover timeless handbags crafted for<br>the moments that matter.",
+ text:"Discover pieces that make every moment special.",
  shop:"EXPLORE COLLECTION", collection:"Our Collection",
- search:"Search handbags...", add:"ADD TO CART",
+ search:"Search products...", add:"ADD TO CART",
  details:"VIEW DETAILS", bag:"Your Bag", wish:"Your Wishlist",
  empty:"Your collection is waiting for you.", total:"Total",
  announcement:"COMPLIMENTARY STYLE · NEW COLLECTION",
- discover:"DISCOVER YOUR STYLE", categoryTitle:"Shop by Category",
- all:"All", shoulder:"Shoulder Bags", tote:"Tote Bags",
- crossbody:"Crossbody Bags", mini:"Mini Bags",
+ discover:"DISCOVER YOUR STYLE",
  remove:"Remove", checkout:"CHECKOUT",
  color:"Color", category:"Category", brand:"Brand", model:"Model",
  reference:"Reference", ratings:"ratings", ratingSort:"Top rated",
@@ -234,15 +218,13 @@ en:{
 },
 ar:{
  hero:"احملي<br>حكايتكِ بأناقة.",
- text:"اكتشفي حقائب خالدة صُممت للحظاتكِ المميزة.",
+ text:"اكتشفي قطعًا مميزة تضيف لمسة خاصة لكل لحظة.",
  shop:"اكتشفي المجموعة", collection:"مجموعتنا",
- search:"ابحثي عن حقيبة...", add:"أضيفي إلى السلة",
+ search:"ابحثي عن المنتجات...", add:"أضيفي إلى السلة",
  details:"عرض التفاصيل", bag:"حقيبة التسوق", wish:"المفضلة",
  empty:"قائمتك فارغة حاليًا.", total:"المجموع",
  announcement:"أناقة استثنائية · المجموعة الجديدة",
- discover:"اكتشفي أسلوبك", categoryTitle:"تسوقي حسب الفئة",
- all:"الكل", shoulder:"حقائب كتف", tote:"حقائب كبيرة",
- crossbody:"حقائب كروس", mini:"حقائب صغيرة",
+ discover:"اكتشفي عالمك",
  remove:"إزالة", checkout:"إتمام الشراء",
  color:"اللون", category:"الفئة", brand:"العلامة التجارية", model:"الموديل",
  reference:"الرقم المرجعي", ratings:"تقييم", ratingSort:"الأعلى تقييماً",
@@ -475,20 +457,10 @@ function setLanguage(value){
  document.getElementById("search").placeholder=t("search");
  document.getElementById("announcement").textContent=t("announcement");
 
- const discover=document.getElementById("discoverLabel");
- if(discover) discover.textContent=t("discover");
-
- const categoryTitle=document.getElementById("categoryTitle");
- if(categoryTitle) categoryTitle.textContent=t("categoryTitle");
-
  const footer=document.querySelector("footer");
  if(footer) footer.textContent=t("footer");
  const appReviewTitle=document.getElementById("appReviewTitle");
  if(appReviewTitle) appReviewTitle.textContent=t("appReviewsTitle");
-
- document.querySelectorAll("#categoryList button").forEach(button=>{
-  button.textContent=t(button.dataset.category.toLowerCase());
- });
 
  const sort=document.getElementById("sort");
  if(sort){
@@ -507,47 +479,6 @@ function setLanguage(value){
 }
 
 // Search in multiple languages
-const searchWords={
- All:["all","الكل","todos","tous","alle","tümü","全部","すべて"],
-
- Shoulder:[
-  "shoulder","shoulder bag","shoulder bags",
-  "حقيبة كتف","حقائب كتف","كتف",
-  "sac à épaule","sacs à épaule",
-  "bolso de hombro","bolsos de hombro",
-  "schultertasche","schultertaschen",
-  "omuz çantası","omuz çantaları",
-  "ショルダーバッグ"
- ],
-
- Tote:[
-  "tote","tote bag","tote bags",
-  "حقيبة كبيرة","حقائب كبيرة","حقيبة يد كبيرة",
-  "sac cabas","sacs cabas",
-  "bolso grande","bolsos grandes",
-  "shopper","shopper tasche",
-  "トートバッグ"
- ],
-
- Crossbody:[
-  "crossbody","cross body","crossbody bag",
-  "حقيبة كروس","حقائب كروس","كروس","حقيبة متقاطعة",
-  "sac bandoulière","sacs bandoulière",
-  "bolso cruzado","bolsos cruzados",
-  "umhängetasche","umhängetaschen",
-  "斜挎包"
- ],
-
- Mini:[
-  "mini","mini bag","mini bags",
-  "حقيبة صغيرة","حقائب صغيرة","حقيبة ميني","ميني",
-  "petit sac","petits sacs",
-  "bolso pequeño","bolsos pequeños",
-  "mini tasche","mini taschen",
-  "ミニバッグ"
- ]
-};
-
 function normalizeText(value){
  return String(value||"")
   .toLowerCase()
@@ -577,24 +508,17 @@ function matchesSearch(product,query){
   return true;
  }
 
- return Object.entries(searchWords).some(([category,words])=>{
-  if(product.category!==category) return false;
-
-  return words.some(word=>{
-   const normalized=normalizeText(word);
-   return normalized.includes(q)||q.includes(normalized);
-  });
- });
+ return false;
 }
 
 function categoryLabel(value){
- return t(value.toLowerCase());
+ return String(value||"");
 }
 function renderProducts(){
  const usd=document.getElementById("currency").value==="USD";
  products.forEach(p=>p.price=Number(usd?p.price_usd:p.price_jod)||0);
  const query=document.getElementById("search").value;
- let list=products.filter(p=>(category==="All"||p.category===category)&&matchesSearch(p,query));
+ let list=products.filter(p=>matchesSearch(p,query));
  const sort=document.getElementById("sort").value;
  if(sort==="low")list.sort((a,b)=>a.price-b.price);
  if(sort==="high")list.sort((a,b)=>b.price-a.price);
@@ -629,17 +553,6 @@ function renderProducts(){
  });
  document.getElementById("cartCount").textContent=cart.reduce((sum,x)=>sum+x.qty,0);
  document.getElementById("wishCount").textContent=wishlist.length;
-}
-
-function filterCategory(value,button){
- category=value;
-
- document.querySelectorAll(".category-list button").forEach(b=>{
-  b.classList.remove("active");
- });
-
- button.classList.add("active");
- renderProducts();
 }
 
 function toggleWish(e,id){
@@ -826,14 +739,10 @@ async function loadStoreProducts(){
  const names=new Map((cats.data||[]).map(c=>[c.id,lang==="ar"?(c.name_ar||c.name):c.name]));
  products=(result.data||[]).map(p=>{
   const categoryName=(names.get(p.category_id)||"Other");
-  const n=String(categoryName).toLowerCase();
-  const c=n.includes("shoulder")||n.includes("كتف")?"Shoulder":
-   n.includes("tote")||n.includes("كبيرة")?"Tote":
-   n.includes("cross")||n.includes("كروس")?"Crossbody":
-   n.includes("mini")||n.includes("صغيرة")?"Mini":"All";
+  const c=categoryName;
   const discount=Math.max(0,Math.min(100,Number(p.discount_percent)||0));
   const baseJod=Number(p.price_jod)||0,baseUsd=Number(p.price_usd)||0;
-  return {...p,name_en:p.name,description_en:p.description,name:lang==="ar"?(p.name_ar||p.name):p.name,description:lang==="ar"?(p.description_ar||p.description):p.description,category:c,color:lang==="ar"?(p.color_ar||p.color||""):(p.color||p.color_ar||""),icon:"👜",discount_percent:discount,
+  return {...p,name_en:p.name,description_en:p.description,name:lang==="ar"?(p.name_ar||p.name):p.name,description:lang==="ar"?(p.description_ar||p.description):p.description,category:c,color:lang==="ar"?(p.color_ar||p.color||""):(p.color||p.color_ar||""),icon:"✦",discount_percent:discount,
    base_price_jod:baseJod,base_price_usd:baseUsd,
    price_jod:Math.round((baseJod*(1-discount/100)+Number.EPSILON)*100)/100,
    price_usd:Math.round((baseUsd*(1-discount/100)+Number.EPSILON)*100)/100,
