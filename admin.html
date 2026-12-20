@@ -27,7 +27,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .product img{width:65px;height:65px;object-fit:cover;border-radius:6px;background:var(--cream)}
 .info{flex:1;min-width:150px}
 .small{color:var(--muted);font-size:13px}
-#dashboard,#login{display:none}
+#dashboard,#login,#mfaSetup,#mfaChallenge{display:none}
 #message{margin:12px 0;color:#9b3d36;white-space:pre-wrap}
 @media(max-width:600px){.grid{grid-template-columns:1fr}header{padding:18px;font-size:13px}.logo{font-size:19px}}
 </style>
@@ -48,6 +48,25 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <input id="password" type="password" autocomplete="current-password" placeholder="Password">
   <button onclick="login()">Sign In</button>
   <div id="loginMessage"></div>
+ </div>
+
+ <div id="mfaSetup" class="panel">
+  <h2>Secure Admin Sign-in</h2>
+  <p>Scan this QR code with Google Authenticator, then enter the 6-digit code to activate two-factor authentication.</p>
+  <img id="mfaQr" alt="Authenticator setup QR code" style="display:block;width:220px;height:220px;margin:18px auto">
+  <p id="mfaSecret" class="small" style="overflow-wrap:anywhere;text-align:center"></p>
+  <label>6-digit verification code</label>
+  <input id="mfaSetupCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+  <button class="secondary" onclick="verifyMfaSetup()">Verify and Enable</button>
+  <div id="mfaSetupMessage" class="small" role="status"></div>
+ </div>
+ <div id="mfaChallenge" class="panel">
+  <h2>Two-Factor Verification</h2>
+  <p>Enter the current 6-digit code from Google Authenticator.</p>
+  <label>Verification code</label>
+  <input id="mfaLoginCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+  <button class="secondary" onclick="verifyMfaLogin()">Verify</button>
+  <div id="mfaLoginMessage" class="small" role="status"></div>
  </div>
 
  <div id="dashboard">
@@ -182,53 +201,105 @@ function message(text){
  if(target) target.textContent = text;
 }
 
+let authFlowBusy=false;
+let mfaFactorId=null;
+let mfaChallengeId=null;
+let dashboardLoaded=false;
+
+function showAuthPanel(panelId){
+ ["login","mfaSetup","mfaChallenge","dashboard"].forEach(id=>{
+  $(id).style.display=id===panelId?"block":"none";
+ });
+}
+
 async function login(){
- message("Signing in...");
- const {error} = await db.auth.signInWithPassword({
+ $("loginMessage").textContent="Signing in...";
+ const {error}=await db.auth.signInWithPassword({
   email:$("email").value.trim(),
   password:$("password").value
  });
- if(error){message(error.message);return}
+ if(error){$("loginMessage").textContent=error.message;return}
  await checkAdmin();
 }
 
 async function checkAdmin(){
- const {data:{user},error} = await db.auth.getUser();
+ if(authFlowBusy)return;
+ authFlowBusy=true;
+ try{
+  const {data:{user},error}=await db.auth.getUser();
+  if(error||!user){showAuthPanel("login");return;}
+  const {data:profile,error:profileError}=await db.from("profiles").select("role").eq("id",user.id).single();
+  if(profileError||profile?.role!=="admin"){
+   $("loginMessage").textContent="Access denied. This account is not an administrator.";
+   await db.auth.signOut();showAuthPanel("login");return;
+  }
+  const {data:aal,error:aalError}=await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(aalError)throw aalError;
+  if(aal.currentLevel==="aal2"){
+   showAuthPanel("dashboard");
+   if(!dashboardLoaded){
+    dashboardLoaded=true;
+    await loadCategories();
+    await loadProducts();
+    await loadOrders();
+    await loadReviews();
+    await loadCustomers();
+    await loadSummary();
+   }
+   return;
+  }
+  const {data:factors,error:factorsError}=await db.auth.mfa.listFactors();
+  if(factorsError)throw factorsError;
+  const verifiedTotp=(factors?.totp||[]).filter(factor=>factor.status==="verified");
+  if(verifiedTotp.length){
+   mfaFactorId=verifiedTotp[0].id;
+   const {data:challenge,error:challengeError}=await db.auth.mfa.challenge({factorId:mfaFactorId});
+   if(challengeError)throw challengeError;
+   mfaChallengeId=challenge.id;
+   $("mfaLoginCode").value="";
+   $("mfaLoginMessage").textContent="";
+   showAuthPanel("mfaChallenge");
+  }else{
+   const {data:enrollment,error:enrollError}=await db.auth.mfa.enroll({factorType:"totp",friendlyName:"My Brand Closet Admin"});
+   if(enrollError)throw enrollError;
+   mfaFactorId=enrollment.id;
+   $("mfaQr").src=enrollment.totp.qr_code;
+   $("mfaSecret").textContent="Manual setup key: "+enrollment.totp.secret;
+   $("mfaSetupCode").value="";
+   $("mfaSetupMessage").textContent="";
+   showAuthPanel("mfaSetup");
+  }
+ }catch(error){
+  $("loginMessage").textContent=error.message||"Unable to complete secure sign-in.";
+  showAuthPanel("login");
+ }finally{authFlowBusy=false;}
+}
 
- if(error || !user){
-  $("login").style.display="block";
-  $("dashboard").style.display="none";
-  return;
- }
+async function verifyMfaSetup(){
+ const code=$("mfaSetupCode").value.trim();
+ if(!/^\\d{6}$/.test(code)){$("mfaSetupMessage").textContent="Enter the 6-digit code from your authenticator app.";return;}
+ $("mfaSetupMessage").textContent="Verifying...";
+ const {data:challenge,error:challengeError}=await db.auth.mfa.challenge({factorId:mfaFactorId});
+ if(challengeError){$("mfaSetupMessage").textContent=challengeError.message;return;}
+ const {error}=await db.auth.mfa.verify({factorId:mfaFactorId,challengeId:challenge.id,code});
+ if(error){$("mfaSetupMessage").textContent=error.message;return;}
+ $("mfaSetupMessage").textContent="Two-factor authentication enabled.";
+ await checkAdmin();
+}
 
- const {data:profile,error:profileError} = await db
-  .from("profiles")
-  .select("role")
-  .eq("id",user.id)
-  .single();
-
- if(profileError || profile?.role !== "admin"){
-  message("Access denied. This account is not an administrator.");
-  await db.auth.signOut();
-  $("login").style.display="block";
-  $("dashboard").style.display="none";
-  return;
- }
-
- $("login").style.display="none";
- $("dashboard").style.display="block";
- await loadCategories();
- await loadProducts();
- await loadOrders();
- await loadReviews();
- await loadCustomers();
- await loadSummary();
+async function verifyMfaLogin(){
+ const code=$("mfaLoginCode").value.trim();
+ if(!/^\\d{6}$/.test(code)){$("mfaLoginMessage").textContent="Enter the 6-digit code from your authenticator app.";return;}
+ $("mfaLoginMessage").textContent="Verifying...";
+ const {error}=await db.auth.mfa.verify({factorId:mfaFactorId,challengeId:mfaChallengeId,code});
+ if(error){$("mfaLoginMessage").textContent=error.message;return;}
+ await checkAdmin();
 }
 
 async function logout(){
+ dashboardLoaded=false;
  await db.auth.signOut();
- $("dashboard").style.display="none";
- $("login").style.display="block";
+ showAuthPanel("login");
 }
 
 async function loadCategories(){
