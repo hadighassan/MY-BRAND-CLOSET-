@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The US Edit | Admin</title>
+<title>THE US EDIT | Admin</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./store-config.js"></script>
 <style>
@@ -34,7 +34,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </head>
 <body>
 <header>
- <div class="logo">The US Edit</div>
+ <div class="logo">THE US EDIT</div>
  <div>ADMIN PANEL</div>
 </header>
 
@@ -260,7 +260,7 @@ async function checkAdmin(){
    $("mfaLoginMessage").textContent="";
    showAuthPanel("mfaChallenge");
   }else{
-   const {data:enrollment,error:enrollError}=await db.auth.mfa.enroll({factorType:"totp",friendlyName:"The US Edit Admin"});
+   const {data:enrollment,error:enrollError}=await db.auth.mfa.enroll({factorType:"totp",friendlyName:"THE US EDIT Admin"});
    if(enrollError)throw enrollError;
    mfaFactorId=enrollment.id;
    $("mfaQr").src=enrollment.totp.qr_code;
